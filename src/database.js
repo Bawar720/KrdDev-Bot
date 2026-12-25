@@ -46,6 +46,19 @@ export async function initDatabase() {
       last_work TIMESTAMPTZ,
       PRIMARY KEY (guild_id, user_id)
     );
+    CREATE TABLE IF NOT EXISTS member_profiles (
+      guild_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      work TEXT NOT NULL,
+      device TEXT,
+      spoken_languages TEXT NOT NULL,
+      programming_languages TEXT,
+      country TEXT,
+      bio TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (guild_id, user_id)
+    );
     CREATE TABLE IF NOT EXISTS giveaways (
       guild_id TEXT NOT NULL,
       channel_id TEXT NOT NULL,
@@ -244,4 +257,24 @@ export async function markGiveawayEnded(messageId) {
 
 export async function closeDatabase() {
   await pool.end();
+}
+
+
+export async function saveMemberProfile(guildId, userId, profile) {
+  const { rows } = await pool.query(
+    `INSERT INTO member_profiles (guild_id, user_id, display_name, work, device, spoken_languages, programming_languages, country, bio)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (guild_id, user_id) DO UPDATE SET
+       display_name=EXCLUDED.display_name, work=EXCLUDED.work, device=EXCLUDED.device,
+       spoken_languages=EXCLUDED.spoken_languages, programming_languages=EXCLUDED.programming_languages,
+       country=EXCLUDED.country, bio=EXCLUDED.bio, updated_at=NOW()
+     RETURNING *`,
+    [guildId, userId, profile.displayName, profile.work, profile.device, profile.spokenLanguages, profile.programmingLanguages, profile.country, profile.bio],
+  );
+  return rows[0];
+}
+
+export async function getMemberProfile(guildId, userId) {
+  const { rows } = await pool.query('SELECT * FROM member_profiles WHERE guild_id=$1 AND user_id=$2', [guildId, userId]);
+  return rows[0] ?? null;
 }

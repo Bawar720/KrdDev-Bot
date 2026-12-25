@@ -45,10 +45,11 @@ async function processDueGiveaways() {
 async function main() {
   await initDatabase();
   await player.extractors.loadMulti(DefaultExtractors);
+  logger.info('Default music extractors loaded', { sources: ['SoundCloud', 'direct audio URLs'] });
   registerInteractionEvents(client, player);
   registerPlayerEvents(player);
 
-  client.on(Events.MessageCreate, message => onMessageCreate(message).catch(error => logger.warn('Message handler failed', { error })));
+  client.on(Events.MessageCreate, message => onMessageCreate(message, player).catch(error => logger.warn('Message handler failed', { error })));
   client.on(Events.MessageDelete, message => onMessageDelete(message).catch(error => logger.warn('Delete log failed', { error })));
   client.on(Events.MessageUpdate, (before, after) => onMessageUpdate(before, after).catch(error => logger.warn('Edit log failed', { error })));
   client.on(Events.MessageBulkDelete, (messages, channel) => onMessageBulkDelete(messages, channel).catch(error => logger.warn('Bulk delete log failed', { error })));
@@ -64,7 +65,7 @@ async function main() {
 
   client.once(Events.ClientReady, async readyClient => {
     logger.info(`Logged in as ${readyClient.user.tag}`, { guilds: readyClient.guilds.cache.size });
-    readyClient.user.setActivity('/help • KRD.DEV', { type: ActivityType.Listening });
+    readyClient.user.setActivity('krd help • KRD.DEV', { type: ActivityType.Listening });
     await processDueGiveaways();
     setInterval(processDueGiveaways, 15_000).unref();
   });
