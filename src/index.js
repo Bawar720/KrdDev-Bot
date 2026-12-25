@@ -8,6 +8,7 @@ import {
 } from 'discord.js';
 import { Player } from 'discord-player';
 import { DefaultExtractors } from '@discord-player/extractor';
+import { YoutubeiExtractor } from 'discord-player-youtubei';
 import { initDatabase, getDueGiveaways, closeDatabase } from './database.js';
 import { logger } from './utils/logger.js';
 import { onMessageCreate, onMessageDelete, onMessageUpdate, onMessageBulkDelete } from './events/messages.js';
@@ -49,7 +50,8 @@ async function processDueGiveaways() {
 async function main() {
   await initDatabase();
   await player.extractors.loadMulti(DefaultExtractors);
-  logger.info('Default music extractors loaded', { sources: ['SoundCloud', 'direct audio URLs'] });
+  await player.extractors.register(YoutubeiExtractor, {});
+  logger.info('Music extractors loaded', { sources: ['YouTube', 'SoundCloud', 'direct audio URLs'] });
   registerInteractionEvents(client, player);
   registerPlayerEvents(player);
 
