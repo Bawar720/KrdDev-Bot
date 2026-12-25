@@ -1,10 +1,60 @@
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { getGuildSettings } from '../database.js';
-import { sendLog } from '../utils/logging.js';
+import { sendCategoryLog } from '../utils/logging.js';
 import { logger } from '../utils/logger.js';
+
+const guildInviteCache = new Map();
+
+export async function primeGuildInvites(guild) {
+  try {
+    if (!guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild)) return;
+    const invites = await guild.invites.fetch();
+    const map = new Map();
+    invites.forEach(inv => map.set(inv.code, { uses: inv.uses ?? 0, inviterId: inv.inviter?.id ?? null, inviterTag: inv.inviter?.tag ?? null }));
+    guildInviteCache.set(guild.id, map);
+  } catch {}
+}
+
+export async function onInviteCreate(invite) {
+  if (!invite.guild) return;
+  const map = guildInviteCache.get(invite.guild.id) ?? new Map();
+  map.set(invite.code, { uses: invite.uses ?? 0, inviterId: invite.inviter?.id ?? null, inviterTag: invite.inviter?.tag ?? null });
+  guildInviteCache.set(invite.guild.id, map);
+
+  await sendCategoryLog(
+    invite.guild,
+    'invite',
+    '🔗 Invite link created',
+    `لینکەکا نوو یا داخیلکرنێ هاتە چێکرن.`,
+    0x3B82F6,
+    [
+      { name: '👤 Created by', value: invite.inviter ? `${invite.inviter.tag} (\`${invite.inviter.id}\`)` : 'Unknown', inline: true },
+      { name: '💬 Channel', value: invite.channel ? `${invite.channel}` : 'Unknown', inline: true },
+      { name: '🔑 Code', value: `\`${invite.code}\``, inline: true },
+    ],
+  );
+}
 
 export async function onGuildMemberAdd(member) {
   const settings = await getGuildSettings(member.guild.id);
+
+  // Invite tracker
+  let usedInvite = null;
+  try {
+    if (member.guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+      const freshInvites = await member.guild.invites.fetch();
+      const oldMap = guildInviteCache.get(member.guild.id) ?? new Map();
+      const newMap = new Map();
+      freshInvites.forEach(inv => {
+        const uses = inv.uses ?? 0;
+        const prev = oldMap.get(inv.code);
+        if (prev && uses > prev.uses) usedInvite = inv;
+        newMap.set(inv.code, { uses, inviterId: inv.inviter?.id ?? null, inviterTag: inv.inviter?.tag ?? null });
+      });
+      guildInviteCache.set(member.guild.id, newMap);
+    }
+  } catch {}
+
   if (settings.autorole_id) {
     const role = await member.guild.roles.fetch(settings.autorole_id).catch(() => null);
     const bot = member.guild.members.me;
@@ -12,20 +62,18 @@ export async function onGuildMemberAdd(member) {
       await member.roles.add(role, 'KRD.DEV automatic role').catch(error => logger.warn('Autorole assignment failed', { error }));
     }
   }
+
   if (settings.welcome_channel_id) {
     const channel = await member.guild.channels.fetch(settings.welcome_channel_id).catch(() => null);
     if (channel?.isTextBased()) {
       const createdSec = Math.floor(member.user.createdTimestamp / 1000);
       const embed = new EmbedBuilder()
         .setColor(0x10B981)
-        .setAuthor({
-          name: `${member.guild.name} • KRD.DEV`,
-          iconURL: member.guild.iconURL({ size: 256 }) || undefined,
-        })
+        .setAuthor({ name: member.guild.name, iconURL: member.guild.iconURL({ size: 256 }) || undefined })
         .setTitle(`✨ بخێرهاتی ${member.user.username}!`)
         .setDescription(
           `سلاڤ ${member}، ب خێر هاتی بۆ کۆمەڵگەها **${member.guild.name}**.\n` +
-          `هیڤیدارین دەمەکێ خۆش و پڕ مفا ل گەل مە ببۆرینی.`,
+          `هیڤیدارین دەمەکێ خۆش و پڕ مفا ببۆرینی.`,
         )
         .setThumbnail(member.user.displayAvatarURL({ size: 512 }))
         .addFields(
@@ -33,16 +81,23 @@ export async function onGuildMemberAdd(member) {
           { name: '👥 ژمارەیا ئەندامان', value: `**#${member.guild.memberCount.toLocaleString('en-US')}**`, inline: true },
           { name: '🗓️ دروستبوونا ئەکاونتێ', value: `<t:${createdSec}:D>\n<t:${createdSec}:R>`, inline: true },
         )
-        .setFooter({ text: 'KRD.DEV Community • Welcome System' })
+        .setFooter({ text: 'KRD.DEV • Welcome' })
         .setTimestamp();
       await channel.send({ embeds: [embed], allowedMentions: { users: [member.id] } }).catch(() => {});
     }
   }
-  await sendLog(
+
+  await sendCategoryLog(
     member.guild,
-    '📥 Member joined',
-    `**Member:** ${member.user.tag} (\`${member.id}\`)\n**Member #:** ${member.guild.memberCount}\n**Account created:** <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
+    'invite',
+    '📥 Member joined via invite',
+    `ئەندامەکێ نوو هاتە ناڤ سێرڤەرێ.`,
     0x10B981,
+    [
+      { name: '👤 Member', value: `${member.user.tag} (\`${member.id}\`)`, inline: true },
+      { name: '🔗 Invited by', value: usedInvite?.inviter ? `${usedInvite.inviter.tag} (\`${usedInvite.inviter.id}\`)` : 'Unknown / Vanity', inline: true },
+      { name: '🔑 Code / Uses', value: usedInvite ? `\`${usedInvite.code}\` (${usedInvite.uses} uses)` : '—', inline: true },
+    ],
   );
 }
 
@@ -52,11 +107,8 @@ export async function onGuildMemberRemove(member) {
     const channel = await member.guild.channels.fetch(settings.goodbye_channel_id).catch(() => null);
     if (channel?.isTextBased()) {
       const embed = new EmbedBuilder()
-        .setColor(0x64748B)
-        .setAuthor({
-          name: `${member.guild.name} • KRD.DEV`,
-          iconURL: member.guild.iconURL({ size: 256 }) || undefined,
-        })
+        .setColor(0x475569)
+        .setAuthor({ name: member.guild.name, iconURL: member.guild.iconURL({ size: 256 }) || undefined })
         .setTitle('👋 ماڵئاوا')
         .setDescription(`**${member.user.tag}** ژ سێرڤەرا **${member.guild.name}** دەرکەفت.`)
         .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
@@ -64,12 +116,11 @@ export async function onGuildMemberRemove(member) {
           { name: '🆔 ID', value: `\`${member.id}\``, inline: true },
           { name: '👥 ئەندامێن ماین', value: `**${member.guild.memberCount.toLocaleString('en-US')}**`, inline: true },
         )
-        .setFooter({ text: 'KRD.DEV Community • Goodbye System' })
+        .setFooter({ text: 'KRD.DEV • Goodbye' })
         .setTimestamp();
       await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => {});
     }
   }
-  await sendLog(member.guild, '📤 Member left', `**Member:** ${member.user.tag} (\`${member.id}\`)`, 0x95A5A6);
 }
 
 export async function onGuildMemberUpdate(before, after) {
@@ -77,15 +128,32 @@ export async function onGuildMemberUpdate(before, after) {
   const afterIds = new Set(after.roles.cache.keys());
   const added = [...afterIds].filter(id => !beforeIds.has(id)).map(id => after.guild.roles.cache.get(id)?.name).filter(Boolean);
   const removed = [...beforeIds].filter(id => !afterIds.has(id)).map(id => after.guild.roles.cache.get(id)?.name).filter(Boolean);
-  if (added.length || removed.length) {
-    const changes = [added.length ? `**Added:** ${added.join(', ')}` : '', removed.length ? `**Removed:** ${removed.join(', ')}` : ''].filter(Boolean).join('\n');
-    await sendLog(after.guild, 'Member roles updated', `**Member:** ${after.user.tag}\n${changes}`, 0x3498DB);
+
+  if (added.length) {
+    await sendCategoryLog(
+      after.guild,
+      'role',
+      '➕ Role added',
+      `ڕۆل بۆ ئەندامی هاتە زێدەکرن.`,
+      0x10B981,
+      [
+        { name: '👤 Member', value: `${after.user.tag} (\`${after.id}\`)`, inline: true },
+        { name: '🎭 Roles', value: added.map(r => `\`${r}\``).join(', '), inline: false },
+      ],
+    );
   }
-  if (before.nickname !== after.nickname) {
-    await sendLog(after.guild, 'Member nickname changed', `**Member:** ${after.user.tag}\n**Before:** ${before.nickname || before.user.username}\n**After:** ${after.nickname || after.user.username}`, 0x3498DB);
-  }
-  if (before.communicationDisabledUntilTimestamp !== after.communicationDisabledUntilTimestamp) {
-    await sendLog(after.guild, 'Member timeout updated', `**Member:** ${after.user.tag}\n**Timeout until:** ${after.communicationDisabledUntilTimestamp ? `<t:${Math.floor(after.communicationDisabledUntilTimestamp / 1000)}:F>` : 'Removed'}`, 0xE67E22);
+  if (removed.length) {
+    await sendCategoryLog(
+      after.guild,
+      'role',
+      '➖ Role removed',
+      `ڕۆل ژ ئەندامی هاتە لادان.`,
+      0xEF4444,
+      [
+        { name: '👤 Member', value: `${after.user.tag} (\`${after.id}\`)`, inline: true },
+        { name: '🎭 Roles', value: removed.map(r => `\`${r}\``).join(', '), inline: false },
+      ],
+    );
   }
 }
 
@@ -93,33 +161,18 @@ export async function onVoiceStateUpdate(before, after) {
   if (before.channelId === after.channelId) return;
   const member = after.member ?? before.member;
   if (!member || member.user.bot) return;
-  let description;
-  if (!before.channel && after.channel) description = `**Member:** ${member.user.tag}\n**Joined:** ${after.channel}`;
-  else if (before.channel && !after.channel) description = `**Member:** ${member.user.tag}\n**Left:** ${before.channel}`;
-  else description = `**Member:** ${member.user.tag}\n**Moved:** ${before.channel} → ${after.channel}`;
-  await sendLog(member.guild, 'Voice channel activity', description, 0x3498DB);
+
+  if (!before.channel && after.channel) {
+    await sendCategoryLog(member.guild, 'vc', '🔊 Joined VC', `**Member:** ${member.user.tag} (\`${member.id}\`)\n**Channel:** ${after.channel}`, 0x10B981);
+  } else if (before.channel && !after.channel) {
+    await sendCategoryLog(member.guild, 'vc', '🔇 Left VC', `**Member:** ${member.user.tag} (\`${member.id}\`)\n**Channel:** ${before.channel}`, 0xEF4444);
+  } else {
+    await sendCategoryLog(member.guild, 'vc', '🔁 Moved VC', `**Member:** ${member.user.tag} (\`${member.id}\`)\n**From:** ${before.channel}\n**To:** ${after.channel}`, 0x3B82F6);
+  }
 }
 
-export async function onGuildBanAdd(ban) {
-  await sendLog(ban.guild, 'Member banned', `**Member:** ${ban.user.tag} (${ban.user.id})`, 0xE74C3C);
-}
-
-export async function onGuildBanRemove(ban) {
-  await sendLog(ban.guild, 'Member unbanned', `**Member:** ${ban.user.tag} (${ban.user.id})`, 0x2ECC71);
-}
-
-export async function onChannelCreate(channel) {
-  if (channel.guild) await sendLog(channel.guild, 'Channel created', `**Channel:** ${channel.name} (${channel.id})`, 0x2ECC71);
-}
-
-export async function onChannelDelete(channel) {
-  if (channel.guild) await sendLog(channel.guild, 'Channel deleted', `**Channel:** ${channel.name} (${channel.id})`, 0xE74C3C);
-}
-
-export async function onChannelUpdate(before, after) {
-  if (!after.guild) return;
-  const changes = [];
-  if (before.name !== after.name) changes.push(`**Name:** ${before.name} → ${after.name}`);
-  if (before.parentId !== after.parentId) changes.push(`**Category:** ${before.parentId ?? 'None'} → ${after.parentId ?? 'None'}`);
-  if (changes.length) await sendLog(after.guild, 'Channel updated', `**Channel ID:** ${after.id}\n${changes.join('\n')}`, 0xF1C40F);
-}
+export async function onGuildBanAdd() {}
+export async function onGuildBanRemove() {}
+export async function onChannelCreate() {}
+export async function onChannelDelete() {}
+export async function onChannelUpdate() {}
