@@ -56,20 +56,30 @@ export async function runRolesAndConfig(interaction) {
   }
 
   if (name === 'rolepanel') {
-    if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({ content: 'You need Manage Roles permission.', ephemeral: true });
-    const role = interaction.options.getRole('role', true);
+    if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({ content: 'پێویستە مۆڵەتی Manage Roles هەبێت.', ephemeral: true });
+    const roles = Array.from({ length: 20 }, (_, index) => interaction.options.getRole(`role${index + 1}`)).filter(Boolean);
+    const uniqueRoles = [...new Map(roles.map(role => [role.id, role])).values()];
+    if (!uniqueRoles.length) return interaction.reply({ content: 'لانیکەم ڕۆڵەکێ هەلبژێرە.', ephemeral: true });
     const actorMember = await interaction.guild.members.fetch(interaction.user.id);
-    if (!interaction.guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles) || role.managed || role.id === interaction.guild.id || role.position >= interaction.guild.members.me.roles.highest.position || role.position >= actorMember.roles.highest.position || hasSensitivePermissions(role)) {
-      return interaction.reply({ content: 'Self-role panels only support regular non-staff roles below your highest role and the bot role.', ephemeral: true });
+    const botMember = interaction.guild.members.me;
+    if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({ content: 'بۆت پێویستی بە مۆڵەتی Manage Roles هەیە.', ephemeral: true });
+    const invalid = uniqueRoles.find(role => role.managed || role.id === interaction.guild.id || role.position >= botMember.roles.highest.position || role.position >= actorMember.roles.highest.position || hasSensitivePermissions(role));
+    if (invalid) return interaction.reply({ content: `ڕۆڵا ${invalid.name} ناتوانرێت ل پانێلا خۆ-ڕۆڵێ دا بکاربهێنرێت؛ ڕۆڵێن staff یان بەرز مەهەلبژێرە.`, ephemeral: true });
+    const title = interaction.options.getString('title') || 'KRD.DEV • Role Selection';
+    const description = interaction.options.getString('description') || 'دوگمەی ڕۆڵێ هەلبژێرە بۆ وەرگرتن یان ژێبرنێ.';
+    const footer = interaction.options.getString('footer');
+    const imageUrl = interaction.options.getString('image_url');
+    if (imageUrl) { try { const parsed = new URL(imageUrl); if (parsed.protocol !== 'https:') throw new Error('https required'); } catch { return interaction.reply({ content: 'لینکا وێنەیێ پێویستە HTTPS بیت.', ephemeral: true }); } }
+    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(title).setDescription(description);
+    embed.setFooter({ text: footer || `KRD.DEV • ${uniqueRoles.length} ڕۆڵ` });
+    if (imageUrl) embed.setThumbnail(imageUrl);
+    const rows = [];
+    for (let index = 0; index < uniqueRoles.length; index += 5) {
+      rows.push(new ActionRowBuilder().addComponents(uniqueRoles.slice(index, index + 5).map(role => new ButtonBuilder().setCustomId(`role:toggle:${role.id}`).setLabel(role.name.slice(0, 80)).setStyle(ButtonStyle.Secondary))));
     }
-    const title = interaction.options.getString('title') || 'Choose your role';
-    const description = interaction.options.getString('description') || 'Press the button below to add or remove this role.';
-    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(title).setDescription(`${description}\n\n**Role:** ${role}`);
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`role:toggle:${role.id}`).setLabel(role.name.slice(0, 80)).setStyle(ButtonStyle.Primary),
-    );
-    await interaction.channel.send({ embeds: [embed], components: [row] });
-    return interaction.reply({ content: 'Self-role panel created.', ephemeral: true });
+    await interaction.channel.send({ embeds: [embed], components: rows });
+    return interaction.reply({ content: `پانێلا ڕۆڵان ب ${uniqueRoles.length} ڕۆڵ دروست بوو.`, ephemeral: true });
   }
+
   return false;
 }

@@ -7,6 +7,38 @@ import {
 const commands = [
   new SlashCommandBuilder().setName('ping').setDescription('خێرایا وەڵاما بۆتێ بپشکنە.'),
   new SlashCommandBuilder().setName('help').setDescription('فەرمانێن بۆتا KRD.DEV ببینە.'),
+  new SlashCommandBuilder().setName('krd').setDescription('فەرمانێن کورت یێن KRD.DEV بکاربینە.')
+    .addSubcommand(s => s.setName('help').setDescription('هەمی فەرمانێن بۆتێ ببینە.'))
+    .addSubcommand(s => s.setName('p').setDescription('موزیکێ ل ڤۆیسێ بلەیزە.')
+      .addStringOption(o => o.setName('url').setDescription('لینکا موزیکێ یان فایلێ دەنگی.').setRequired(true).setMaxLength(500)))
+    .addSubcommand(s => s.setName('cf').setDescription('پارەکێ بخە؛ شێر یان تاسەر هەلبژێرە.')
+      .addStringOption(o => o.setName('side').setDescription('هەلبژاردنا تە.').setRequired(true).addChoices({name:'شێر',value:'شیر'},{name:'تاسەر',value:'تاسەر'})))
+    .addSubcommand(s => s.setName('coinflip').setDescription('پارەکێ بخە؛ شێر یان تاسەر هەلبژێرە.')
+      .addStringOption(o => o.setName('side').setDescription('هەلبژاردنا تە.').setRequired(true).addChoices({name:'شێر',value:'شیر'},{name:'تاسەر',value:'تاسەر'})))
+    .addSubcommand(s => s.setName('guess').setDescription('ژمارەکا نهێنی ژ ٥ هەلبژاردنان ببینە.'))
+    .addSubcommand(s => s.setName('trivia').setDescription('پرسیارەکا زانیاریێ وەڵام بدە.'))
+    .addSubcommand(s => s.setName('riddle').setDescription('مەتەڵەکێ چارەسەر بکە.'))
+    .addSubcommand(s => s.setName('dice').setDescription('تاسێ بخە و پارێن KRD وەربگرە.'))
+    .addSubcommand(s => s.setName('daily').setDescription('پارێن ڕۆژانە وەربگرە.'))
+    .addSubcommand(s => s.setName('work').setDescription('کارەکێ بکە و پارێن KRD وەربگرە.'))
+    .addSubcommand(s => s.setName('balance').setDescription('باڵانسا خۆ ببینە.'))
+    .addSubcommand(s => s.setName('leaderboard').setDescription('لیستا پێشەنگان ببینە.'))
+    .addSubcommand(s => s.setName('cv').setDescription('CV ـەکا کورت یا خۆ بنێرە.')
+      .addStringOption(o => o.setName('display_name').setDescription('ناڤێ پێشاندانێ.').setMaxLength(60))
+      .addStringOption(o => o.setName('work').setDescription('کار یان ئەرکێ تە.').setMaxLength(120))
+      .addStringOption(o => o.setName('device').setDescription('ئامێرێ کارکرنێ.').setMaxLength(100))
+      .addStringOption(o => o.setName('spoken_languages').setDescription('زمانێن قسەکرنێ.').setMaxLength(150))
+      .addStringOption(o => o.setName('programming_languages').setDescription('زمانێن پرۆگرامسازیێ.').setMaxLength(200))
+      .addStringOption(o => o.setName('country').setDescription('وڵات، ب ئارەزوو.').setMaxLength(60))
+      .addStringOption(o => o.setName('bio').setDescription('کورتەیەک دەربارەی تە.').setMaxLength(700))),
+  new SlashCommandBuilder().setName('cv').setDescription('CV ـەکا کورت یا خۆ بۆ ئەندامان پێشکێش بکە.')
+    .addStringOption(o => o.setName('display_name').setDescription('ناڤێ پێشاندانێ (ناڤێ تەواو مەنووسە).').setMaxLength(60))
+    .addStringOption(o => o.setName('work').setDescription('کار یان ئەرکێ تە.').setMaxLength(120))
+    .addStringOption(o => o.setName('device').setDescription('ئامێرێ کارکرنێ، ئارەزوومەندانە.').setMaxLength(100))
+    .addStringOption(o => o.setName('spoken_languages').setDescription('زمانێن قسەکرنێ.').setMaxLength(150))
+    .addStringOption(o => o.setName('programming_languages').setDescription('زمانێن پرۆگرامسازیێ.').setMaxLength(200))
+    .addStringOption(o => o.setName('country').setDescription('وڵات (ئارەزوومەندانە؛ شار/ناڤونیشان مەنووسە).').setMaxLength(60))
+    .addStringOption(o => o.setName('bio').setDescription('کورتەیەک ل سەر خۆ و شارەزاییێن تە.').setMaxLength(700)),
   new SlashCommandBuilder().setName('serverinfo').setDescription('زانیاریێن ڤێ سێرڤەرێ ببینە.'),
   new SlashCommandBuilder().setName('userinfo').setDescription('زانیاریێن ئەندامەکێ ببینە.')
     .addUserOption(o => o.setName('user').setDescription('ئەندامێ بۆ پشکنینێ.')),
@@ -65,11 +97,32 @@ const commands = [
     .addSubcommand(s => s.setName('remove').setDescription('ڕۆڵەکێ ژ ئەندامەکێ راکە.')
       .addUserOption(o => o.setName('user').setDescription('ئەندامێ مەبەست.').setRequired(true))
       .addRoleOption(o => o.setName('role').setDescription('ڕۆڵا بۆ راکرنێ.').setRequired(true))),
-  new SlashCommandBuilder().setName('rolepanel').setDescription('دوگمەیەکێ دروست بکە بۆ گۆڕینا ڕۆڵێ ژلایێ ئەندامانڤە.')
+  new SlashCommandBuilder().setName('rolepanel').setDescription('پانێلێکا ڕۆڵان ب چەند دوگمەیان دروست بکە.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
-    .addRoleOption(o => o.setName('role').setDescription('ڕۆڵا کو ئەندام دکارن خۆ بدەنێ.').setRequired(true))
-    .addStringOption(o => o.setName('title').setDescription('سەردێڕا پانێلێ.').setMaxLength(100))
-    .addStringOption(o => o.setName('description').setDescription('ڕوونکرنا پانێلێ.').setMaxLength(800)),
+    .addRoleOption(o => o.setName('role1').setDescription('ڕۆڵا ئێکێ.').setRequired(true))
+    .addRoleOption(o => o.setName('role2').setDescription('ڕۆڵا دووێ.'))
+    .addRoleOption(o => o.setName('role3').setDescription('ڕۆڵا سێیێ.'))
+    .addRoleOption(o => o.setName('role4').setDescription('ڕۆڵا چارێ.'))
+    .addRoleOption(o => o.setName('role5').setDescription('ڕۆڵا پێنجێ.'))
+    .addRoleOption(o => o.setName('role6').setDescription('ڕۆڵا شەشێ.'))
+    .addRoleOption(o => o.setName('role7').setDescription('ڕۆڵا حەفتێ.'))
+    .addRoleOption(o => o.setName('role8').setDescription('ڕۆڵا هەشتێ.'))
+    .addRoleOption(o => o.setName('role9').setDescription('ڕۆڵا نۆیێ.'))
+    .addRoleOption(o => o.setName('role10').setDescription('ڕۆڵا دەهێ.'))
+    .addRoleOption(o => o.setName('role11').setDescription('ڕۆڵا 11ێ.'))
+    .addRoleOption(o => o.setName('role12').setDescription('ڕۆڵا 12ێ.'))
+    .addRoleOption(o => o.setName('role13').setDescription('ڕۆڵا 13ێ.'))
+    .addRoleOption(o => o.setName('role14').setDescription('ڕۆڵا 14ێ.'))
+    .addRoleOption(o => o.setName('role15').setDescription('ڕۆڵا 15ێ.'))
+    .addRoleOption(o => o.setName('role16').setDescription('ڕۆڵا 16ێ.'))
+    .addRoleOption(o => o.setName('role17').setDescription('ڕۆڵا 17ێ.'))
+    .addRoleOption(o => o.setName('role18').setDescription('ڕۆڵا 18ێ.'))
+    .addRoleOption(o => o.setName('role19').setDescription('ڕۆڵا 19ێ.'))
+    .addRoleOption(o => o.setName('role20').setDescription('ڕۆڵا 20ێ.'))
+    .addStringOption(o => o.setName('title').setDescription('سەردێڕا پانێلێ (Header).').setMaxLength(200))
+    .addStringOption(o => o.setName('description').setDescription('ڕوونکرنا پانێلێ.').setMaxLength(1500))
+    .addStringOption(o => o.setName('footer').setDescription('دەقێ خوارێ (Footer).').setMaxLength(200))
+    .addStringOption(o => o.setName('image_url').setDescription('لینکا وێنەیێ پانێلێ (HTTPS).').setMaxLength(500)),
 
   new SlashCommandBuilder().setName('broadcast').setDescription('ئاگەهدارییەکێ ل کەناڵەکا دیاریکری بڵاو بکە.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -107,11 +160,11 @@ const commands = [
     .addIntegerOption(o => o.setName('amount').setDescription('بڕێ پارێن بنێردراو.').setRequired(true).setMinValue(1).setMaxValue(1000000)),
   new SlashCommandBuilder().setName('riddle').setDescription('مەتەڵەکێ کوردی چارەسەر بکە.'),
   new SlashCommandBuilder().setName('dice').setDescription('تاسێ بخە و ژمارەکێ ببینە.'),
-  new SlashCommandBuilder().setName('guess').setDescription('ژمارەکا نهێنی ل ناڤبەرا 1 و 5 بزانە.')
-    .addIntegerOption(o => o.setName('number').setDescription('ژمارا تەخمینکری.').setRequired(true).setMinValue(1).setMaxValue(5)),
-  new SlashCommandBuilder().setName('coinflip').setDescription('پارەکێ بخە و ئەنجامێ ببینە.'),
+  new SlashCommandBuilder().setName('guess').setDescription('یارییا Guess ب ٥ هەلبژاردنان بکرە.') ,
+  new SlashCommandBuilder().setName('coinflip').setDescription('شێر یان تاسەر هەلبژێرە و پارەکێ بخە.')
+    .addStringOption(o => o.setName('side').setDescription('هەلبژاردنا تە.').setRequired(true).addChoices({name:'شێر',value:'شیر'},{name:'تاسەر',value:'تاسەر'})),
 
-  new SlashCommandBuilder().setName('play').setDescription('موزیکا SoundCloud یان لینکا دەنگێ راستەوخۆ ل ڤۆیسێ بلەیزە.')
+  new SlashCommandBuilder().setName('play').setDescription('لینکا SoundCloud یان ناڤێ گۆرانی ل ڤۆیسێ بلەیزە.')
     .addStringOption(o => o.setName('query').setDescription('لینکا SoundCloud یان فایلێ دەنگێ راستەوخۆ.').setRequired(true).setMaxLength(500)),
   new SlashCommandBuilder().setName('pause').setDescription('موزیکا ئێستا بوەستێنە.'),
   new SlashCommandBuilder().setName('resume').setDescription('موزیکا ئێستا بەردەوام بکە.'),

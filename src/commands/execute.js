@@ -7,6 +7,24 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionF
 import { hasSensitivePermissions } from '../utils/roles.js';
 
 export async function executeCommand(interaction, context) {
+  if (interaction.commandName === 'krd') {
+    const sub = interaction.options.getSubcommand();
+    const alias = ({ help: 'help', p: 'play', cf: 'coinflip', coinflip: 'coinflip', guess: 'guess', trivia: 'trivia', riddle: 'riddle', dice: 'dice', daily: 'daily', work: 'work', balance: 'balance', leaderboard: 'leaderboard', cv: 'cv' })[sub];
+    const aliased = new Proxy(interaction, { get(target, prop) {
+      if (prop === 'commandName') return alias;
+      if (prop === 'options') return new Proxy(target.options, { get(opts, key) {
+        if (key === 'getString') return (name, required) => opts.getString(name === 'query' ? 'url' : name, required);
+        const value = Reflect.get(opts, key, opts);
+        return typeof value === 'function' ? value.bind(opts) : value;
+      }});
+      const value = Reflect.get(target, prop, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }});
+    for (const handler of [runCommunity, runEconomy, (i) => runMusic(i, context.player)]) {
+      const handled = await handler(aliased, context);
+      if (handled !== false) return handled;
+    }
+  }
   for (const handler of [runModeration, runRolesAndConfig, runCommunity, runEconomy, (i) => runMusic(i, context.player)]) {
     const handled = await handler(interaction, context);
     if (handled !== false) return;
@@ -20,9 +38,9 @@ export async function executeCommand(interaction, context) {
 
 export async function handlePersistentButton(interaction, context) {
   if (!interaction.isButton()) return false;
-  if (interaction.customId.startsWith('trivia:')) {
-    const { handleTriviaButton } = await import('./economy.js');
-    return handleTriviaButton(interaction);
+  if (interaction.customId.startsWith('trivia:') || interaction.customId.startsWith('game:')) {
+    const { handleGameButton } = await import('./economy.js');
+    return handleGameButton(interaction);
   }
 
   if (interaction.customId.startsWith('role:toggle:')) {

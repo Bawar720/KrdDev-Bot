@@ -1,7 +1,7 @@
 import { useQueue } from 'discord-player';
 import { EmbedBuilder, PermissionsBitField } from 'discord.js';
 
-const youtubePattern = /(?:youtube\.com\/(?:watch\?.*v=|shorts\/|live\/)|youtu\.be\/)/i;
+const unsupportedVideoPattern = /(?:youtube\.com|youtu\.be|tiktok\.com)/i;
 const directAudioPattern = /^https?:\/\/.+\.(mp3|m4a|ogg|opus|wav|flac|aac)(?:\?.*)?$/i;
 const blockedDomains = new Set([
   'pornhub.com', 'xvideos.com', 'xnxx.com', 'xhamster.com', 'redtube.com',
@@ -47,16 +47,19 @@ export async function runMusic(interaction, player) {
     if (isBlockedAdultUrl(query)) {
       return interaction.reply({ content: 'ئەم جۆرە سەرچاوەیە ڕێگەپێنەدراوە.', ephemeral: true });
     }
-    if (youtubePattern.test(query)) {
-      return interaction.reply({ content: 'YouTube playback is not supported by the official Discord Player v7 extractors. Use a SoundCloud link or a direct audio-file URL instead.', ephemeral: true });
+    if (unsupportedVideoPattern.test(query)) {
+      return interaction.reply({ content: 'ئەم وەشانە YouTube/TikTok پەخش ناکەت. سەرچاوەی پشتگیریکراو: SoundCloud، یان URL ـێکی ڕاستەوخۆی فایلێ دەنگی.', ephemeral: true });
     }
     const isSoundCloud = /^https?:\/\/(www\.)?soundcloud\.com\//i.test(query);
-    if (!isSoundCloud && !directAudioPattern.test(query)) {
-      return interaction.reply({ content: 'Please provide a SoundCloud track/playlist URL or a direct audio URL ending in .mp3, .m4a, .ogg, .wav, .flac or .aac.', ephemeral: true });
+    const isDirectAudio = directAudioPattern.test(query);
+    const isUrl = /^https?:\/\//i.test(query);
+    if (isUrl && !isSoundCloud && !isDirectAudio) {
+      return interaction.reply({ content: 'لینکەکە سەرچاوەی پشتگیریکراو نییە. لینکا SoundCloud یان فایلێ MP3/M4A/OGG/WAV/FLAC/AAC بەکاربهێنە.', ephemeral: true });
     }
     await interaction.deferReply();
     try {
-      const result = await player.play(voiceChannel, query, {
+      const playableQuery = (!isUrl && !isSoundCloud && !isDirectAudio) ? `scsearch:${query}` : query;
+      const result = await player.play(voiceChannel, playableQuery, {
         nodeOptions: {
           metadata: { channel: interaction.channel },
           volume: 70,
@@ -66,9 +69,9 @@ export async function runMusic(interaction, player) {
           leaveOnStop: true,
         },
       });
-      return interaction.editReply(`🎶 Added **${result.track.title}** to the queue.\n${result.track.url || query}`);
+      return interaction.editReply(`🎶 **${result.track.title}** ل ڕیزا موزیکێ زێدە بوو.\n${result.track.url || query}`);
     } catch (error) {
-      return interaction.editReply(`I could not play that source: ${String(error.message || error).slice(0, 500)}`);
+      return interaction.editReply(`موزیک نەهاتە پەخشکرن. هۆکار: ${String(error.message || error).slice(0, 350)}\nدڵنیابە SoundCloud extractor و FFmpeg ل Railway چالاکن.`);
     }
   }
 
