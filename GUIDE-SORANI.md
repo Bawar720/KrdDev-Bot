@@ -64,3 +64,11 @@ CV خانەکانی Display name، Title، Work، Device، Spoken languages، Pr
 4. لە Railway Console ی خزمەتگوزاریی Bot، جارێک `npm run commands:deploy` جێبەجێ بکە.
 
 PostgreSQL و `DATABASE_URL` و Variables ـی Railway مەسڕەوە و مەگۆڕە. Migration ـی `title` خۆکارانە لە startup جێبەجێ دەبێت و داتای CV ـی کۆن دەپارێزێت.
+
+
+## Prefix help menus (v2.6)
+- `kd help` shows game and KRD Coins commands.
+- `krd help` shows CV, server, member, and community commands.
+- `kr help` shows music commands.
+- YouTube URLs are not converted to audio by this build. Use supported SoundCloud searches/URLs or direct audio URLs that you have permission to play.
+- Games award coins for correct answers/wins; they do not accept coin wagers or deduct coins for losses.

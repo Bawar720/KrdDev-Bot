@@ -72,3 +72,11 @@ npm test
 ```
 
 Never commit `.env` or share the Discord bot token. If a token was exposed, rotate it in the Discord Developer Portal and update the Railway variable.
+
+
+## Prefix help menus (v2.6)
+- `kd help` shows game and KRD Coins commands.
+- `krd help` shows CV, server, member, and community commands.
+- `kr help` shows music commands.
+- YouTube URLs are not converted to audio by this build. Use supported SoundCloud searches/URLs or direct audio URLs that you have permission to play.
+- Games award coins for correct answers/wins; they do not accept coin wagers or deduct coins for losses.
