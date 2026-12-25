@@ -1,37 +1,19 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { addXp, getGuildSettings } from '../database.js';
-import { sendLog } from '../utils/logging.js';
+import { sendCategoryLog } from '../utils/logging.js';
 import { logger } from '../utils/logger.js';
 import { handlePrefixMessage } from '../commands/prefix.js';
 
 const messageWindows = new Map();
 const lastXpAt = new Map();
 const lastSpamAction = new Map();
-const PREFIX_COMMAND_RE = /^(krd|kd|kr)(?:\s|$)/i;
 
 export async function onMessageCreate(message, player) {
   if (!message.guild || message.author.bot) return;
-  const trimmed = message.content?.trim() || '';
-  const isPrefixCmd = PREFIX_COMMAND_RE.test(trimmed);
-
   try {
-    const handled = await handlePrefixMessage(message, player);
-    if (handled && isPrefixCmd) {
-      await sendLog(
-        message.guild,
-        '⌨️ Command used',
-        `**User:** ${message.author.tag} (\`${message.author.id}\`)\n**Channel:** <#${message.channel.id}>\n**Command:** \`${trimmed.slice(0, 400)}\``,
-        0x6366F1,
-      );
-    }
+    await handlePrefixMessage(message, player);
   } catch (error) {
     logger.error('Prefix command failed', { command: message.content?.slice(0, 80), userId: message.author.id, error });
-    await sendLog(
-      message.guild,
-      '⚠️ Command error',
-      `**User:** ${message.author.tag} (\`${message.author.id}\`)\n**Channel:** <#${message.channel.id}>\n**Command:** \`${trimmed.slice(0, 300)}\`\n**Error:** ${String(error?.message || error).slice(0, 300)}`,
-      0xEF4444,
-    );
     await message.reply('⚠️ فەرمان نەهاتە جێبەجێکرن؛ تکایە جارەکا دی هەوڵ بدە.').catch(() => {});
   }
 
@@ -66,25 +48,34 @@ export async function onMessageCreate(message, player) {
   messageWindows.set(key, []);
   await message.member.timeout(5 * 60_000, 'Automatic anti-spam: repeated messages in a short period').catch(error => logger.warn('Anti-spam timeout failed', { error }));
   await message.channel.send({ content: `${message.author}, anti-spam protection applied a 5-minute timeout because of repeated messages.`, allowedMentions: { users: [message.author.id] } }).catch(() => {});
-  await sendLog(message.guild, 'Anti-spam action', `**Member:** ${message.author.tag}\n**Action:** 5-minute timeout\n**Reason:** ${limit} messages in approximately ${Math.round(windowMs / 1000)} seconds.`, 0xE67E22);
 }
 
 export async function onMessageDelete(message) {
-  if (!message.guild) return;
-  const author = message.author?.tag ?? 'Unknown / unavailable';
+  if (!message.guild || message.author?.bot) return;
+  const author = message.author ? `${message.author.tag} (\`${message.author.id}\`)` : 'Unknown';
   const content = message.content?.trim() ? message.content.slice(0, 1200) : '[No text content available]';
-  await sendLog(message.guild, 'Message deleted', `**Author:** ${author}\n**Channel:** <#${message.channelId}>\n**Content:** ${content}`, 0xE74C3C);
+  await sendCategoryLog(
+    message.guild,
+    'msg',
+    '🗑️ Message deleted',
+    content,
+    0xEF4444,
+    [
+      { name: '👤 Author', value: author, inline: true },
+      { name: '💬 Channel', value: `<#${message.channelId}>`, inline: true },
+    ],
+  );
 }
 
-export async function onMessageUpdate(before, after) {
-  if (!after.guild || after.author?.bot || before.content === after.content) return;
-  const oldText = before.content?.slice(0, 900) || '[Unavailable]';
-  const newText = after.content?.slice(0, 900) || '[Unavailable]';
-  await sendLog(after.guild, 'Message edited', `**Author:** ${after.author?.tag ?? 'Unknown'}\n**Channel:** <#${after.channelId}>\n**Before:** ${oldText}\n**After:** ${newText}`, 0xF1C40F);
-}
-
+export async function onMessageUpdate() {}
 export async function onMessageBulkDelete(messages, channel) {
   const guild = channel?.guild;
   if (!guild) return;
-  await sendLog(guild, 'Bulk messages deleted', `**Channel:** <#${channel.id}>\n**Messages deleted:** ${messages.size}`, 0xE67E22);
+  await sendCategoryLog(
+    guild,
+    'msg',
+    '🧹 Bulk messages deleted',
+    `**Channel:** <#${channel.id}>\n**Count:** ${messages.size}`,
+    0xF97316,
+  );
 }
