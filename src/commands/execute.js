@@ -1,39 +1,19 @@
 import { runModeration } from './moderation.js';
 import { runCommunity } from './community.js';
 import { runRolesAndConfig } from './roles.js';
-import { runEconomy } from './economy.js';
-import { runMusic } from './music.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, ChannelType } from 'discord.js';
 import { hasSensitivePermissions } from '../utils/roles.js';
 
 export async function executeCommand(interaction, context) {
-  if (interaction.commandName === 'krd') {
-    const sub = interaction.options.getSubcommand();
-    const alias = ({ help: 'help', p: 'play', cf: 'coinflip', coinflip: 'coinflip', guess: 'guess', trivia: 'trivia', riddle: 'riddle', dice: 'dice', daily: 'daily', work: 'work', balance: 'balance', leaderboard: 'leaderboard', cv: 'cv' })[sub];
-    const aliased = new Proxy(interaction, { get(target, prop) {
-      if (prop === 'commandName') return alias;
-      if (prop === 'options') return new Proxy(target.options, { get(opts, key) {
-        if (key === 'getString') return (name, required) => opts.getString(name === 'query' ? 'url' : name, required);
-        const value = Reflect.get(opts, key, opts);
-        return typeof value === 'function' ? value.bind(opts) : value;
-      }});
-      const value = Reflect.get(target, prop, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    }});
-    for (const handler of [runCommunity, runEconomy, (i) => runMusic(i, context.player)]) {
-      const handled = await handler(aliased, context);
-      if (handled !== false) return handled;
-    }
+  const allowed = new Set(['ban','kick','timeout','untimeout','warn','warnings','purge','clear','config','role','rolepanel','broadcast','giveaway','ticketpanel']);
+  if (!allowed.has(interaction.commandName)) {
+    return interaction.reply({ content: 'ئەم فەرمانە ل ڤێ مێنیویا moderator ـان دا بەردەستە.', ephemeral: true });
   }
-  for (const handler of [runModeration, runRolesAndConfig, runCommunity, runEconomy, (i) => runMusic(i, context.player)]) {
+  for (const handler of [runModeration, runRolesAndConfig, runCommunity]) {
     const handled = await handler(interaction, context);
-    if (handled !== false) return;
+    if (handled !== false) return handled;
   }
-  if (interaction.commandName === 'ping') {
-    const latency = Math.max(0, Date.now() - interaction.createdTimestamp);
-    return interaction.reply({ content: `🏓 Pong! API latency: **${Math.round(context.client.ws.ping)}ms** • Response: **${latency}ms**`, ephemeral: true });
-  }
-  return interaction.reply({ content: 'This command is not available. Try `/help`.', ephemeral: true });
+  return interaction.reply({ content: 'فەرمان نەهاتە ناسین؛ log ـێن بۆتێ بپشکنە.', ephemeral: true });
 }
 
 export async function handlePersistentButton(interaction, context) {

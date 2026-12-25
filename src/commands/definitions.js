@@ -177,4 +177,12 @@ const commands = [
   new SlashCommandBuilder().setName('leave').setDescription('بۆت ژ کەناڵا دەنگێ دەربکە.'),
 ];
 
-export const commandData = commands.map(command => command.toJSON());
+// Member-facing commands are deliberately message-prefix commands ("krd help"),
+// not slash commands. Only staff/moderation configuration remains in Discord's slash menu.
+const MODERATOR_SLASH_COMMANDS = new Set([
+  'ban', 'kick', 'timeout', 'untimeout', 'warn', 'warnings', 'purge', 'clear',
+  'config', 'role', 'rolepanel', 'broadcast', 'giveaway', 'ticketpanel',
+]);
+export const commandData = commands
+  .filter(command => MODERATOR_SLASH_COMMANDS.has(command.toJSON().name))
+  .map(command => command.toJSON());
