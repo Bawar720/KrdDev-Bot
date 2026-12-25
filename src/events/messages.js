@@ -2,13 +2,19 @@ import { PermissionFlagsBits } from 'discord.js';
 import { addXp, getGuildSettings } from '../database.js';
 import { sendLog } from '../utils/logging.js';
 import { logger } from '../utils/logger.js';
+import { handlePrefixMessage } from '../commands/prefix.js';
 
 const messageWindows = new Map();
 const lastXpAt = new Map();
 const lastSpamAction = new Map();
 
-export async function onMessageCreate(message) {
+export async function onMessageCreate(message, player) {
   if (!message.guild || message.author.bot) return;
+  try { await handlePrefixMessage(message, player); } catch (error) {
+    logger.error('Prefix command failed', { command: message.content?.slice(0, 80), userId: message.author.id, error });
+    await message.reply('⚠️ فەرمان نەهاتە جێبەجێکرن؛ تکایە جارەکا دی هەوڵ بدە.').catch(() => {});
+  }
+
   const key = `${message.guild.id}:${message.author.id}`;
   const now = Date.now();
   if (messageWindows.size > 20_000 || lastXpAt.size > 20_000) {
