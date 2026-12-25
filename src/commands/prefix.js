@@ -308,17 +308,46 @@ export async function handlePrefixMessage(message, player) {
   }
 
   if (prefix === 'kr') {
-    // `kr p` is Play. Pause is `kr pause` (or `kr ps`) to avoid the p alias collision.
+    // `kr p` is Play. Pause uses `kr pause` / `kr ps` to avoid alias collision.
     const aliases = { q: 'queue', np: 'nowplaying', vol: 'volume', rs: 'resume', ps: 'pause' };
     const cmd = aliases[command] || command;
+    if (['help', 'h'].includes(cmd)) {
+      const embed = new EmbedBuilder().setColor(0x1ABC9C)
+        .setTitle('🎵 KRD Music Commands')
+        .setDescription('هەمی فەرمانێن میوزیک ب prefix **kr** کار دکەن. پێش Play بچۆ ناڤ کەناڵەکا دەنگی.')
+        .addFields(
+          { name: '▶️ Play', value: '`kr play <song>` / `kr p <song>`', inline: false },
+          { name: '📃 Queue', value: '`kr queue` / `kr q`', inline: true },
+          { name: '🎧 Now Playing', value: '`kr nowplaying` / `kr np`', inline: true },
+          { name: '⏸️ Pause', value: '`kr pause` / `kr ps`', inline: true },
+          { name: '▶️ Resume', value: '`kr resume` / `kr rs`', inline: true },
+          { name: '⏭️ Skip', value: '`kr skip`', inline: true },
+          { name: '🔊 Volume', value: '`kr volume 70` / `kr vol 70`', inline: true },
+          { name: '⏹️ Stop / Leave', value: '`kr stop` / `kr leave`', inline: true },
+        )
+        .setFooter({ text: 'KRD.DEV • Music Center' });
+      return message.reply({ embeds: [embed] });
+    }
     if (['play','p','pause','resume','skip','stop','queue','q','nowplaying','np','volume','vol','leave','rs','ps'].includes(command) || ['play','pause','resume','queue','nowplaying','volume'].includes(cmd)) return runMusicPrefix(message, player, cmd === 'p' ? 'play' : cmd, args);
-    return message.reply('🎵 فەرمانا میوزیک نەناسراوە. نموونە: `kr p song name`، `kr pause`، `kr q`، `kr np`، `kr vol 70`.');
+    return message.reply('🎵 فەرمانا میوزیک نەناسراوە. `kr help` بۆ لیستا فەرمانان بنڤیسە.');
   }
 
   // KRD prefix: CV, server/user information and community tools.
   const aliases = { si: 'serverinfo', ui: 'userinfo', sugg: 'suggest', peshnyar: 'suggest', py: 'suggest', prf: 'profile' };
   const cmd = aliases[command] || command;
-  if (['help','h'].includes(cmd)) return message.reply('📘 **KRD.DEV Commands**\n• CV: `krd cv` / `krd profile`\n• Server: `krd si`\n• User: `krd ui [@member]`\n• Suggestion: `krd py <text>`\n• Music: `kr ...`\n• Games: `kd help`');
+  if (['help','h'].includes(cmd)) {
+    const embed = new EmbedBuilder().setColor(0x5865F2)
+      .setTitle('📘 KRD.DEV Community Commands')
+      .setDescription('هەمی فەرمانێن ئەڤ بەشێ ب prefix **krd** کار دکەن. بۆ یاری `kd help` و بۆ میوزیک `kr help` ببینە.')
+      .addFields(
+        { name: '🪪 CV Profile', value: '`krd cv` — دروستکرنا CV\n`krd profile` / `krd prf [@member]` — بینینا CV', inline: false },
+        { name: '🏠 Server', value: '`krd serverinfo` / `krd si` — زانیاریی سێرڤەر', inline: false },
+        { name: '👤 Member', value: '`krd userinfo` / `krd ui [@member]` — زانیاریی ئەندام', inline: false },
+        { name: '💡 Community', value: '`krd suggest <text>` / `krd sugg` / `krd peshnyar` / `krd py` — پێشنیار\n`krd poll Q | A | B` — دروستکرنا ڕاپرسی', inline: false },
+      )
+      .setFooter({ text: 'KRD.DEV • Community Center' });
+    return message.reply({ embeds: [embed] });
+  }
   if (cmd === 'cv') return createCv(message);
   if (cmd === 'profile') {
     const target = message.mentions.users.first() || message.author;
