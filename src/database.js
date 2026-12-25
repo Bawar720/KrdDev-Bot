@@ -11,8 +11,17 @@ export const pool = new Pool({
 });
 
 const SETTING_COLUMNS = new Set([
-  'log_channel_id', 'welcome_channel_id', 'goodbye_channel_id',
-  'autorole_id', 'antispam_enabled', 'antispam_limit', 'antispam_window_ms',
+  'log_channel_id',
+  'vc_log_channel_id',
+  'deleted_msg_log_channel_id',
+  'invite_log_channel_id',
+  'role_log_channel_id',
+  'welcome_channel_id',
+  'goodbye_channel_id',
+  'autorole_id',
+  'antispam_enabled',
+  'antispam_limit',
+  'antispam_window_ms',
 ]);
 
 export async function initDatabase() {
@@ -20,6 +29,10 @@ export async function initDatabase() {
     CREATE TABLE IF NOT EXISTS guild_settings (
       guild_id TEXT PRIMARY KEY,
       log_channel_id TEXT,
+      vc_log_channel_id TEXT,
+      deleted_msg_log_channel_id TEXT,
+      invite_log_channel_id TEXT,
+      role_log_channel_id TEXT,
       welcome_channel_id TEXT,
       goodbye_channel_id TEXT,
       autorole_id TEXT,
@@ -28,6 +41,10 @@ export async function initDatabase() {
       antispam_window_ms INTEGER NOT NULL DEFAULT 7000,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS vc_log_channel_id TEXT;
+    ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS deleted_msg_log_channel_id TEXT;
+    ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS invite_log_channel_id TEXT;
+    ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS role_log_channel_id TEXT;
     CREATE TABLE IF NOT EXISTS warnings (
       id BIGSERIAL PRIMARY KEY,
       guild_id TEXT NOT NULL,
@@ -78,9 +95,18 @@ export async function initDatabase() {
 export async function getGuildSettings(guildId) {
   const { rows } = await pool.query('SELECT * FROM guild_settings WHERE guild_id = $1', [guildId]);
   return rows[0] ?? {
-    guild_id: guildId, log_channel_id: null, welcome_channel_id: null,
-    goodbye_channel_id: null, autorole_id: null, antispam_enabled: false,
-    antispam_limit: 6, antispam_window_ms: 7000,
+    guild_id: guildId,
+    log_channel_id: null,
+    vc_log_channel_id: null,
+    deleted_msg_log_channel_id: null,
+    invite_log_channel_id: null,
+    role_log_channel_id: null,
+    welcome_channel_id: null,
+    goodbye_channel_id: null,
+    autorole_id: null,
+    antispam_enabled: false,
+    antispam_limit: 6,
+    antispam_window_ms: 7000,
   };
 }
 
@@ -179,9 +205,7 @@ export async function chargeCoins(guildId, userId, amount) {
 }
 
 export async function debitBetCoins(guildId, userId, amount) {
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-    throw new Error('Invalid bet amount');
-  }
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Invalid bet amount');
   await ensureEconomyRow(guildId, userId);
   const { rows } = await pool.query(
     `UPDATE economy SET coins = coins - $3
@@ -221,7 +245,7 @@ export async function claimReward(guildId, userId, type, amount, cooldownMs) {
       return { claimed: false, remainingMs: cooldownMs - (now - last) };
     }
     const updated = await client.query(
-      `UPDATE economy SET coins = coins + $3,${column} = NOW()
+      `UPDATE economy SET coins = coins + $3, ${column} = NOW()
        WHERE guild_id = $1 AND user_id = $2 RETURNING coins`,
       [guildId, userId, amount],
     );
