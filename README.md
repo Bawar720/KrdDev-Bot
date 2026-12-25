@@ -1,6 +1,6 @@
 # KRD.DEV Discord Bot
 
-A Discord community bot built with **discord.js v14**, **Discord Player v7**, and **PostgreSQL**. It is designed for deployment on Railway or any Node.js 20.11+ host.
+KRD.DEV Bot v2.3.0 — A Discord community bot built with **discord.js v14**, **Discord Player v7**, and **PostgreSQL**. It is designed for deployment on Railway or any Node.js 20.11+ host.
 
 ## Features
 
@@ -8,10 +8,10 @@ A Discord community bot built with **discord.js v14**, **Discord Player v7**, an
 |---|---|
 | Moderation | `/ban`, `/kick`, `/timeout`, `/untimeout`, `/warn`, `/warnings`, `/purge`, `/clear` |
 | Server setup | `/config logs`, `/config welcome`, `/config goodbye`, `/config autorole`, `/config antispam` |
-| Roles | `/role add`, `/role remove`, `/rolepanel` |
-| Community | `/help`, `/serverinfo`, `/userinfo`, `/broadcast`, `/poll`, `/giveaway`, `/ticketpanel`, `/suggest` |
+| Roles | `/role add`, `/role remove`, multi-role `/rolepanel` with up to 20 roles, header, footer, and top-right thumbnail |
+| Community | `/help`, `/krd help`, `/cv`, `/serverinfo`, `/userinfo`, `/broadcast`, `/poll`, `/giveaway`, `/ticketpanel`, `/suggest` |
 | Economy | `/daily`, `/work`, `/balance`, `/pay`, `/profile`, `/leaderboard` |
-| Games | Kurdish Badini trivia, `/riddle`, `/dice`, `/guess`, `/coinflip` |
+| Games | Kurdish Badini trivia, multi-choice `/riddle`, `/dice`, `/guess`, `/coinflip`; correct trivia/riddle/guess answers award KRD coins; dice and coinflip are non-wager fun commands with no coin loss |
 | Music | `/play`, `/pause`, `/resume`, `/skip`, `/stop`, `/queue`, `/nowplaying`, `/volume`, `/leave` |
 | Logs | Message create/edit/delete/bulk delete, member join/leave/role/nickname/timeout, voice activity, channel create/update/delete, ban/unban, moderation and anti-spam actions |
 
@@ -19,7 +19,7 @@ Economy games are free to play: no paid entry, wagers, or gambling payments are 
 
 ## Music source limitations
 
-The music command accepts SoundCloud URLs and direct audio-file URLs. **YouTube and TikTok playback are not supported by this build**; those links are rejected/not accepted as supported sources. Discord Player v7 extractor availability can change, so a supported URL still depends on the upstream source being playable. Do not advertise YouTube or TikTok playback as a working feature unless a compatible, maintained extractor is separately integrated and tested.
+The music command accepts SoundCloud track/playlist URLs, SoundCloud text searches (via `/play`), and direct audio-file URLs. **YouTube and TikTok playback are not supported by the official default extractors in this build**; those links are rejected. Discord Player v7 extractor availability can change, so a supported URL still depends on the upstream source being playable. Do not advertise YouTube or TikTok playback as a working feature unless a compatible, maintained extractor is separately integrated and tested.
 
 A small domain blocklist rejects several known adult-content domains before attempting playback. This is a basic safeguard, not a complete content filter: it cannot identify adult material hosted on otherwise permitted services or guarantee that every new domain is blocked.
 
@@ -63,4 +63,4 @@ Enable the required privileged intents in the Discord Developer Portal: **Server
 - The database schema is initialized automatically at startup; existing data is preserved.
 - `/purge` and `/clear` are aliases. Discord cannot bulk-delete messages older than 14 days.
 - The `/leaderboard` ranks members by KRD coin balance and displays coins, level, and XP.
-- Slash-command descriptions are written in Badini Kurdish where practical; command identifiers remain English for Discord compatibility.
+- Slash-command descriptions are written in Badini Kurdish where practical; command identifiers remain English for Discord compatibility. `/help` is public. Short aliases include `/krd help`, `/krd p`, `/krd cf`, `/krd trivia`, `/krd riddle`, `/krd dice`, and `/krd guess`, `/krd cv`. `/cv` publishes an optional member profile card; avoid posting full legal names, exact birth dates, or precise location details.
