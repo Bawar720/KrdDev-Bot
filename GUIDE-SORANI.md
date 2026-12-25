@@ -68,3 +68,15 @@ npm run commands:deploy
 - `.env` هەرگیز Upload مەکە.
 - Token ـی Discord لە GitHub، Screenshot یان Chat بڵاو مەکەرەوە.
 - ئەگەر Token ـەکەت بڵاو بوو، لە Discord Developer Portal نوێی بکەرەوە.
+
+## فەرمانە نوێکان
+- `/clear amount` و `/purge amount`: پاککردنەوەی نامەکانی دوا.
+- `/balance`: بینینی باڵانسی کۆین.
+- `/pay user amount`: ناردنی کۆین بۆ ئەندامێکی تر.
+- `/leaderboard`: پێشەنگی کۆین، XP و ئاست.
+- `/trivia`، `/riddle`، `/dice`، `/guess`، `/coinflip`: یارییەکانی کۆمەڵگا.
+
+دوای Deploy، لە Railway > Console ئەم فەرمانە تەنها جارێک جێبەجێ بکە:
+`npm run commands:deploy`
+
+تێبینی: پەخشی YouTube و TikTok پێویستی بە extractor ـی پشتگیریکراوی جیاواز هەیە؛ کۆدەکە بەستەرەکان ڕەت ناکاتەوە، بەڵام پشتگیریی سەرچاوەکە بە extractor ـە دامەزراوەکانەوە بەستراوە.

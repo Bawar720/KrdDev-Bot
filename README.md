@@ -177,3 +177,14 @@ KrdDev-Bot/
 - Announcement messages disable mass mentions.
 - PostgreSQL queries use parameters rather than interpolating user-provided values.
 - This starter is a strong foundation, but test each feature in a private test server before enabling it in a large community.
+
+## KRD.DEV v2.1 update
+
+- Added `/clear` as an alias of `/purge`.
+- Added `/balance` and safe, transaction-based `/pay` coin transfers.
+- Leaderboard now ranks by KRD coins first and displays coins, XP, and level.
+- Added Kurdish trivia, `/riddle`, `/dice`, `/guess`, and `/coinflip`.
+- Expanded event logs for channel, role, nickname, ban, and unban changes.
+- Music accepts a search phrase or supported source URL and blocks a set of adult-content domains. Playback still depends on the extractors available in the installed Discord Player setup; a URL being accepted does not guarantee that YouTube or TikTok can be streamed.
+
+After deploying the new code, run `npm run commands:deploy` once from the Railway service Console to publish the updated slash commands. Keep your existing `DATABASE_URL` and PostgreSQL service; the update adds no destructive database migration.
