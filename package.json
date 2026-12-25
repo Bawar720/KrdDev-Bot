@@ -1,0 +1,23 @@
+{
+  "name": "krddev-discord-bot",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "A modular Discord community bot for KRD.DEV",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "commands:deploy": "node src/deploy-commands.js",
+    "check": "find src -name '*.js' -print0 | xargs -0 -n1 node --check",
+    "test": "node --test src/utils/time.test.js"
+  },
+  "dependencies": {
+    "@discord-player/extractor": "^7.2.0",
+    "discord-player": "^7.2.0",
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "pg": "^8.16.3"
+  }
+}
