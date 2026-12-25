@@ -1,104 +1,66 @@
-# ڕێبەرا KRD.DEV Bot v2.4.0
+# ڕێبەرا KRD.DEV Bot v2.5.0
 
-## فەرمانێن ئەندامان
+## جیاوازی Prefix ـەکان
 
-ئەندامان فەرمانان ب پەیاما ئاسایی و prefix ـا `krd` بکار دئینن؛ نە slash. وەڵاما بۆتێ د هەمان چەنێ دا دێتە نڤیسین و هەمی ئەندامێن دبینن چەنێ دکارن ببینن.
+- **`kd`**: یاری، KRD Coins و پرۆفایلی یاریزان.
+- **`krd`**: CV، زانیاریی سێرڤەر/بەکارهێنەر و پێشنیار.
+- **`kr`**: تەنها میوزیک.
 
-```text
-krd help
-krd h
-krd p <SoundCloud URL یان ناڤێ گۆرانی>
-krd cv
-krd profile
-krd trivia
-krd riddle
-krd guess
-krd cf
-krd balance
-krd daily
-krd work
-krd pay @member 100
-krd leaderboard
-```
+هەموو وەڵامەکان لە هەمان چەنەڵدا بە شێوەی گشتی دەردەکەون.
 
-`krd help` تەنها فەرمانێن ئەندامان نیشان ددەت؛ فەرمانێن moderator تێدا نینن.
+## یاری و KRD Coins — Prefix: `kd`
 
-## فەرمانێن moderator
+| فەرمان | Alias | کار |
+|---|---|---|
+| `kd coinflip` | `kd cf` | شێر یان تاسەر |
+| `kd trivia` | `kd tr` | پرسیاری زانیاری؛ بردن +25 KRD |
+| `kd riddle` | `kd rd` | مەتەل؛ بردن +20 KRD |
+| `kd guess` | `kd gs` | ژمارەی نهێنی؛ بردن +15 KRD |
+| `kd dice` | `kd dc` | تاس بۆ خۆشی |
+| `kd leaderboard` | `kd ld` | لیستی پێشەنگان |
+| `kd balance` | `kd bal` | باڵانسی کۆین |
+| `kd profile` | `kd prf` | پرۆفایلی یاریزان، کۆین، XP و پلە |
+| `kd math` | `kd mt` | بیرکاری؛ بردن +20 KRD |
+| `kd word` | `kd wd` | ڕێکخستنەوەی وشە؛ بردن +20 KRD |
+| `kd daily` / `kd work` | — | پاداشتی بە cooldown |
+| `kd pay @member 100` | — | گواستنەوەی کۆین |
 
-ئەم فەرمانە تەنها Slash ـن و ب prefix ـا `krd` ناکارکن:
+یارییەکان بەبێ wager و بەبێ کەمکردنەوەی کۆین بۆ وەڵامی هەڵە کار دەکەن. Coinflip و Dice تەنها بۆ خۆشیین؛ کۆین نادەن و وەرناگرن.
 
-- `/ban`، `/kick`، `/timeout`، `/untimeout`
-- `/warn`، `/warnings`
-- `/purge`، `/clear`
-- `/config`
-- `/role`، `/rolepanel`
-- `/broadcast`، `/giveaway`، `/ticketpanel`
+## CV و زانیاریی سێرڤەر — Prefix: `krd`
 
-## CV ـا ئەندام
+- `krd cv`: CV بە پرسیاری یەک بە یەک دروست دەکات. لە هەر هەنگاوێکدا `skip` بۆ خانەی ئارەزوومەندانە و `cancel` بۆ هەلوەشاندنەوە بەکاربهێنە.
+- `krd profile [@member]` یان `krd prf`: CV ـی ئەندام پیشان دەدات.
+- `krd serverinfo` یان `krd si`: کارتی زانیاریی سێرڤەر.
+- `krd userinfo [@member]` یان `krd ui`: کارتی ئەندام.
+- `krd suggest`، `krd sugg`، `krd peshnyar` یان `krd py`: پێشنیار.
+- `krd poll پرسیار | هەڵبژاردن 1 | هەڵبژاردن 2`: ڕاپرسی.
 
-`krd cv` پەیامەکێ ددەت و داوا دکەت زانیارییێن خۆ ب ئەڤ ڕیزبەندییێ بنێری:
+CV خانەکانی Display name، Title، Work، Device، Spoken languages، Programming languages، Region و Bio هەیە. Title لە سەرەوەی Embed و Bio لە خوارەوەی خانەکانە. وێنەی Discord لە Thumbnail ـدا دەردەکەوێت. `krd profile` تەنها CV ـە؛ `kd profile` تەنها پرۆفایلی یاریزانە.
 
-```text
-Display name | Work | Device (optional) | Spoken languages | Programming languages | Country/region (optional) | Bio (optional)
-```
+## میوزیک — Prefix: `kr`
 
-نموونە:
+- `kr play <ناوی گۆرانی/لینک>` یان `kr p <ناو/لینک>`: Play.
+- `kr queue` / `kr q`: ڕیزی گۆرانی.
+- `kr nowplaying` / `kr np`: گۆرانیی ئێستا.
+- `kr volume 1-100` / `kr vol 1-100`: دەنگ.
+- `kr pause` / `kr ps`: وەستاندن.
+- `kr resume` / `kr rs`: بەردەوامبوون.
+- `kr skip`، `kr stop`، `kr leave`: کۆنترۆڵی تر.
 
-```text
-Bawar | Web Developer | GT30 Pro | Kurdish, English | HTML, CSS, JavaScript | Kurdistan | I build websites.
-```
+**تێبینی alias:** `kr p` بۆ Play ـە. چونکە `p` ناتوانێت هەمان کات دوو مانا هەبێت، Pause بە `kr pause` یان `kr ps` کار دەکات.
 
-CV د PostgreSQL دا دهێتە پاراستن و د چەنێ دا ب Embed ـەکا گشتی دهێتە نیشاندان. `krd profile` CV و باڵانسا KRD ـێ نیشان ددەت؛ `krd profile @member` CV ـا ئەندامەکێ دی نیشان ددەت. وێنەیا Discord ـێ ئەندام د thumbnail ـێ سەر-ڕاست دا دهێتە نیشاندان.
+ئەم build ـە SoundCloud و direct audio URL پشتگیری دەکات؛ YouTube/TikTok playback لە extractor ـی Discord Player v7 پشتگیری ناکرێت. بۆت پێویستی بە Connect/Speak و FFmpeg هەیە.
 
-بۆ پاراستنا تایبەتمەندیێ، CV ناڤێ یاسایی تەواو، تەمەنێ ورد، ڕۆژا لەدایکبوونێ، ژمارەیا تەلەفونێ یان ناڤونیشانا مالێ داوا ناکەت. تەنها زانیارییێن گشتی بنێرە.
+## فەرمانێن Moderator
 
-## یاری و KRD Coins
+ئەم فەرمانان هەر وەک خۆیان Slash-only دەمێنن و لە prefix help ـی ئەنداماندا نیشان نادرێن: `/ban`، `/kick`، `/timeout`، `/untimeout`، `/warn`، `/warnings`، `/purge`، `/clear`، `/config`، `/role`، `/rolepanel`، `/broadcast`، `/giveaway`، `/ticketpanel`.
 
-- `krd trivia`: سێ هەلبژاردن؛ وەڵاما ڕاست +25 KRD.
-- `krd riddle`: سێ هەلبژاردن؛ وەڵاما ڕاست +20 KRD.
-- `krd guess`: پێنج هەلبژاردن؛ وەڵاما ڕاست +15 KRD.
-- `krd cf` / `krd coinflip`: دوو ئەنجام، تەنها بۆ خۆشی.
-- `krd dice`: تاس، تەنها بۆ خۆشی.
+## Deploy
 
-هیچ پارەدانێ بۆ چوونە ناڤ یارییان، wager یان کەمکرنا KRD بۆ وەڵاما خەلەت نینە. `krd daily` و `krd work` بەپێی cooldown پارە ددەن. `krd pay @member amount` پارە ب transaction ـا database دگوازیتەڤە و باڵانسا نێرەر دپشکنیت.
+1. ناوەڕۆکی ZIP ـەکە لە root ـی GitHub repository دابنێ، نەک لە فولدەرێکی زیادەی ناوەوە.
+2. Commit و Push بکە و چاوەڕێی Deploy ـی Railway بکە.
+3. لە Discord Developer Portal، **Message Content Intent** چالاک بێت.
+4. لە Railway Console ی خزمەتگوزاریی Bot، جارێک `npm run commands:deploy` جێبەجێ بکە.
 
-## موزیک
-
-د کەناڵا دەنگی دا بچۆ و بنڤیسە:
-
-```text
-krd p <SoundCloud URL یان ناڤێ گۆرانی>
-```
-
-فەرمانێن دی: `krd pause`، `krd resume`، `krd skip`، `krd stop`، `krd queue`، `krd nowplaying`، `krd volume 1-100`، `krd leave`.
-
-Discord Player v7 ب extractor ـێن فەرمی SoundCloud و direct audio URL پشتگیری دکەت. YouTube playback ژ extractor ـێن فەرمی v7 هاتیە ژێبرن؛ بۆیە YouTube و TikTok ل ڤێ build ـێ دا ناکارکن. موزیک هەر پێدڤی ب مۆڵەتێن Connect/Speak، سەرچاوەیا کارا و FFmpeg هەیە. Dockerfile ـا پڕۆژە FFmpeg دادمەزرێنیت. پشکنینا Syntax بەس نینە بۆ پشتڕاستکرنا پەخشکرنا ڕاستەقینە؛ پێویستە د کەناڵەکا دەنگی دا تاقی بکرێت.
-
-## Role Panel
-
-`/rolepanel` تا 20 ڕۆڵ، Header/Title، Description، Footer و Thumbnail ـا ل سەر-ڕاست دروست دکەت. تەنها ڕۆڵێن ئاسایی یێن ژ ڕۆڵا بۆتێ نزم دهێنە قبوڵکرن.
-
-## پێداویستی و دامەزراندن
-
-- Node.js 20.11 یان نویتر
-- PostgreSQL
-- Discord Bot Token و Application ID
-- چالاککرنا **Message Content Intent** و **Server Members Intent** د Discord Developer Portal دا
-- FFmpeg (د Dockerfile دا هاتیە دانان)
-
-Variables ـێن پێدڤی:
-
-- `DISCORD_TOKEN`
-- `DISCORD_CLIENT_ID`
-- `DISCORD_GUILD_ID` (ئارەزوومەندانە)
-- `DATABASE_URL`
-- `PGSSL` (ئارەزوومەندانە)
-- `LOG_LEVEL` (ئارەزوومەندانە)
-
-دوای Deploy ل Railway، د Console ـا Bot Service دا تەنها جارێک ئەڤ فەرمانە جێبەجێ بکە:
-
-```bash
-npm run commands:deploy
-```
-
-ئەم فەرمانە مێنیویا Slash نوێ دکەت و تەنها فەرمانێن moderator تێدا ددەمینن. PostgreSQL مەسڕەوە و `DATABASE_URL` یان Variables ـێن Railway مەگۆڕە. `.env` و Discord Token ب GitHub ـێ ڤە مەکە.
+PostgreSQL و `DATABASE_URL` و Variables ـی Railway مەسڕەوە و مەگۆڕە. Migration ـی `title` خۆکارانە لە startup جێبەجێ دەبێت و داتای CV ـی کۆن دەپارێزێت.
