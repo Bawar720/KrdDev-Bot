@@ -155,6 +155,16 @@ export async function transferCoins(guildId, fromUserId, toUserId, amount) {
   }
 }
 
+export async function chargeCoins(guildId, userId, amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Invalid coin charge');
+  await ensureEconomyRow(guildId, userId);
+  const { rows } = await pool.query(
+    'UPDATE economy SET coins = GREATEST(0, coins - $3) WHERE guild_id = $1 AND user_id = $2 RETURNING coins',
+    [guildId, userId, amount],
+  );
+  return rows[0].coins;
+}
+
 export async function addXp(guildId, userId, amount) {
   await ensureEconomyRow(guildId, userId);
   const { rows } = await pool.query(
