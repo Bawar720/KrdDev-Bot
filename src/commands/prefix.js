@@ -229,22 +229,35 @@ async function runWordGame(message, args) {
 async function runMusicPrefix(message, player, command, args) {
   const voiceChannel = message.member?.voice?.channel;
   if (command === 'play' || command === 'p') {
-    if (!voiceChannel) return message.reply('🎧 پێشتر بچۆ ناڤ کەناڵەکا دەنگی، پاشی `kr p <SoundCloud URL یان ناڤێ گۆرانی>` بنڤیسە.');
+    if (!voiceChannel) return message.reply('🎧 پێشتر بچۆ ناڤ کەناڵەکا دەنگی، پاشی `kr p <YouTube / SoundCloud URL یان ناڤێ گۆرانی>` بنڤیسە.');
     const query = args.join(' ').trim();
-    if (!query) return message.reply('❗ بەکارهێنان: `kr p <SoundCloud URL یان ناڤێ گۆرانی>`');
+    if (!query) return message.reply('❗ بەکارهێنان: `kr p <YouTube / SoundCloud URL یان ناڤێ گۆرانی>`');
     let parsedUrl = null;
     try { parsedUrl = new URL(query); } catch {}
     if (parsedUrl && !['http:', 'https:'].includes(parsedUrl.protocol)) return message.reply('❌ لینکێ دروست بنێرە.');
     const host = parsedUrl?.hostname.toLowerCase().replace(/^www\./, '') || '';
     const blocked = ['pornhub.com','xvideos.com','xnxx.com','xhamster.com','redtube.com','youporn.com','tube8.com','spankbang.com','pornhd.com','onlyfans.com','chaturbate.com','stripchat.com','livejasmin.com','bongacams.com'];
     if (blocked.some(domain => host === domain || host.endsWith(`.${domain}`))) return message.reply('⛔ ئەم سەرچاوەیە ڕێگەپێنەدراوە.');
-    if (/youtube\.com|youtu\.be|tiktok\.com/i.test(query)) return message.reply('⚠️ ئەم build ـە YouTube/TikTok playback پشتگیری ناکەت. SoundCloud یان ناڤێ گۆرانی بکاربهێنە.');
-    if (parsedUrl && !/soundcloud\.com$/i.test(host) && !/\.(mp3|m4a|ogg|opus|wav|flac|aac)$/i.test(parsedUrl.pathname)) return message.reply('❌ سەرچاوە پشتگیری نەکراوە؛ SoundCloud یان direct audio URL بکاربهێنە.');
+    const isYoutube = /youtube\.com|youtu\.be/i.test(host);
+    const isSoundcloud = /soundcloud\.com$/i.test(host);
+    const isDirectAudio = /\.(mp3|m4a|ogg|opus|wav|flac|aac)$/i.test(parsedUrl?.pathname || '');
+    if (parsedUrl && !isYoutube && !isSoundcloud && !isDirectAudio) {
+      return message.reply('❌ سەرچاوە پشتگیری نەکراوە؛ YouTube، SoundCloud یان direct audio URL بکاربهێنە.');
+    }
     const permissions = voiceChannel.permissionsFor(message.guild.members.me);
     if (!permissions?.has([PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) return message.reply('❌ بۆت پێویستی بە Connect و Speak هەیە.');
     await message.channel.sendTyping();
     try {
-      await player.play(voiceChannel, parsedUrl ? query : `scsearch:${query}`, { nodeOptions: { metadata: { channel: message.channel }, volume: 70, leaveOnEmpty: true, leaveOnEmptyCooldown: 30_000, leaveOnEnd: false, leaveOnStop: true } });
+      await player.play(voiceChannel, parsedUrl ? query : `ytsearch:${query}`, {
+        nodeOptions: {
+          metadata: { channel: message.channel },
+          volume: 70,
+          leaveOnEmpty: true,
+          leaveOnEmptyCooldown: 30_000,
+          leaveOnEnd: false,
+          leaveOnStop: true,
+        },
+      });
       return message.reply(`🎶 داواکارییا موزیکێ هاتە ناردن: **${query.slice(0, 180)}**`);
     } catch (error) {
       return message.reply(`❌ موزیک نەهاتە پەخشکرن. هۆکار: ${String(error.message || error).slice(0, 220)}`);
