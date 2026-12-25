@@ -42,7 +42,7 @@ export async function finishGiveaway(client, giveaway) {
 
 export async function runCommunity(interaction, context) {
   const name = interaction.commandName;
-  if (!['serverinfo', 'userinfo', 'broadcast', 'poll', 'giveaway', 'ticketpanel', 'suggest', 'help'].includes(name)) return false;
+  if (!['serverinfo', 'userinfo', 'broadcast', 'poll', 'giveaway', 'ticketpanel', 'suggest', 'help', 'cv'].includes(name)) return false;
 
   if (name === 'help') {
     const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('KRD.DEV Bot — Command Guide')
@@ -50,12 +50,21 @@ export async function runCommunity(interaction, context) {
       .addFields(
         { name: 'Moderation', value: '`/ban` `/kick` `/timeout` `/untimeout` `/warn` `/warnings` `/purge` `/clear`' },
         { name: 'Server setup', value: '`/config` `/role` `/rolepanel` `/ticketpanel`' },
-        { name: 'Community', value: '`/broadcast` `/poll` `/giveaway` `/suggest` `/serverinfo` `/userinfo`' },
-        { name: 'Games & levels', value: '`/daily` `/work` `/balance` `/pay` `/profile` `/leaderboard` `/trivia` `/riddle` `/dice` `/guess` `/coinflip`' },
-        { name: 'Music', value: '`/play` `/pause` `/resume` `/skip` `/stop` `/queue` `/nowplaying` `/volume` `/leave`' },
+        { name: 'Community', value: '`/broadcast` `/poll` `/giveaway` `/suggest` `/serverinfo` `/userinfo` `/cv`' },
+        { name: 'یاری و KRD Coins', value: '`/daily` `/work` `/balance` `/pay` `/profile` `/leaderboard` `/trivia` `/riddle` `/dice` `/guess` `/coinflip`\nکورتکراو: `/krd help` `/krd cv` `/krd trivia` `/krd riddle` `/krd dice` `/krd guess` `/krd cf` `/krd p`' },
+        { name: 'Music', value: '`/play` `/pause` `/resume` `/skip` `/stop` `/queue` `/nowplaying` `/volume` `/leave` • `/krd p`' },
       )
       .setFooter({ text: 'KRD.DEV • Code • Create • Community' });
-    return interaction.reply({ embeds: [embed], ephemeral: true });
+    return interaction.reply({ embeds: [embed] });
+  }
+
+  if (name === 'cv') {
+    const fields = [['ناڤێ پێشاندانێ', interaction.options.getString('display_name')], ['کار / ئەرک', interaction.options.getString('work')], ['ئامێر', interaction.options.getString('device')], ['زمانێن قسەکرنێ', interaction.options.getString('spoken_languages')], ['زمانێن پرۆگرامسازیێ', interaction.options.getString('programming_languages')], ['وڵات', interaction.options.getString('country')], ['دەربارەی من', interaction.options.getString('bio')]].filter(([, value]) => value);
+    if (!fields.length) return interaction.reply({ content: 'تکایە لانیکەم خانەیەک تژی بکە.', ephemeral: true });
+    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(`CV • ${interaction.options.getString('display_name') || interaction.user.username}`).setThumbnail(interaction.user.displayAvatarURL({ size: 256 })).addFields(fields.map(([name, value]) => ({ name, value, inline: name !== 'دەربارەی من' }))).setFooter({ text: `KRD.DEV • ${interaction.guild.name}` }).setTimestamp();
+    const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+    if (member?.joinedTimestamp) embed.addFields({ name: 'بەروارا چوونەناڤ سێرڤەرێ', value: `<t:${Math.floor(member.joinedTimestamp / 1000)}:D>`, inline: true });
+    return interaction.reply({ embeds: [embed] });
   }
 
   if (name === 'serverinfo') {
