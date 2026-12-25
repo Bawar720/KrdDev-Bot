@@ -15,13 +15,35 @@ export async function onGuildMemberAdd(member) {
   if (settings.welcome_channel_id) {
     const channel = await member.guild.channels.fetch(settings.welcome_channel_id).catch(() => null);
     if (channel?.isTextBased()) {
-      const embed = new EmbedBuilder().setColor(0x2ECC71).setTitle('Welcome to the server!')
-        .setDescription(`Welcome ${member} to **${member.guild.name}**. Please read the server rules and enjoy your stay.`)
-        .setThumbnail(member.user.displayAvatarURL({ size: 256 }));
+      const createdSec = Math.floor(member.user.createdTimestamp / 1000);
+      const embed = new EmbedBuilder()
+        .setColor(0x10B981)
+        .setAuthor({
+          name: `${member.guild.name} • KRD.DEV`,
+          iconURL: member.guild.iconURL({ size: 256 }) || undefined,
+        })
+        .setTitle(`✨ بخێرهاتی ${member.user.username}!`)
+        .setDescription(
+          `سلاڤ ${member}، ب خێر هاتی بۆ کۆمەڵگەها **${member.guild.name}**.\n` +
+          `هیڤیدارین دەمەکێ خۆش و پڕ مفا ل گەل مە ببۆرینی.`,
+        )
+        .setThumbnail(member.user.displayAvatarURL({ size: 512 }))
+        .addFields(
+          { name: '👤 ئەندام', value: `${member.user.tag}\n\`${member.id}\``, inline: true },
+          { name: '👥 ژمارەیا ئەندامان', value: `**#${member.guild.memberCount.toLocaleString('en-US')}**`, inline: true },
+          { name: '🗓️ دروستبوونا ئەکاونتێ', value: `<t:${createdSec}:D>\n<t:${createdSec}:R>`, inline: true },
+        )
+        .setFooter({ text: 'KRD.DEV Community • Welcome System' })
+        .setTimestamp();
       await channel.send({ embeds: [embed], allowedMentions: { users: [member.id] } }).catch(() => {});
     }
   }
-  await sendLog(member.guild, 'Member joined', `**Member:** ${member.user.tag}\n**Account created:** <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, 0x2ECC71);
+  await sendLog(
+    member.guild,
+    '📥 Member joined',
+    `**Member:** ${member.user.tag} (\`${member.id}\`)\n**Member #:** ${member.guild.memberCount}\n**Account created:** <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
+    0x10B981,
+  );
 }
 
 export async function onGuildMemberRemove(member) {
@@ -29,10 +51,25 @@ export async function onGuildMemberRemove(member) {
   if (settings.goodbye_channel_id) {
     const channel = await member.guild.channels.fetch(settings.goodbye_channel_id).catch(() => null);
     if (channel?.isTextBased()) {
-      await channel.send({ content: `👋 **${member.user.tag}** has left the server.`, allowedMentions: { parse: [] } }).catch(() => {});
+      const embed = new EmbedBuilder()
+        .setColor(0x64748B)
+        .setAuthor({
+          name: `${member.guild.name} • KRD.DEV`,
+          iconURL: member.guild.iconURL({ size: 256 }) || undefined,
+        })
+        .setTitle('👋 ماڵئاوا')
+        .setDescription(`**${member.user.tag}** ژ سێرڤەرا **${member.guild.name}** دەرکەفت.`)
+        .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
+        .addFields(
+          { name: '🆔 ID', value: `\`${member.id}\``, inline: true },
+          { name: '👥 ئەندامێن ماین', value: `**${member.guild.memberCount.toLocaleString('en-US')}**`, inline: true },
+        )
+        .setFooter({ text: 'KRD.DEV Community • Goodbye System' })
+        .setTimestamp();
+      await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => {});
     }
   }
-  await sendLog(member.guild, 'Member left', `**Member:** ${member.user.tag} (${member.id})`, 0x95A5A6);
+  await sendLog(member.guild, '📤 Member left', `**Member:** ${member.user.tag} (\`${member.id}\`)`, 0x95A5A6);
 }
 
 export async function onGuildMemberUpdate(before, after) {
