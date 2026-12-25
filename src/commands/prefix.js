@@ -130,140 +130,100 @@ function buildCvEmbed(user, profile) {
 async function runQuestionGame(message, kind, args) {
   const bet = await startBetGame(message, args, kind === 'trivia' ? 'tr' : 'rd');
   if (!bet) return;
-
-  const item = kind === 'trivia'
-    ? QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)]
-    : RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
+  const item = kind === 'trivia' ? QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)] : RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
   const order = shuffled([0, 1, 2]);
   const answers = order.map(index => item.a[index]);
   const correct = order.indexOf(item.c);
   const title = kind === 'trivia' ? '🧠 KRD Trivia' : '🧩 KRD Riddle';
-
-  await message.reply(
-    `**${title}** • باخت: **${coinText(bet)}**\n${item.q}\n\n${answers.map((a, i) => `**${i + 1}.** ${a}`).join('\n')}\n\n${message.author}، وەڵامێ ژ 1 تا 3 بنڤیسە. ⏳ 30 چرکە`,
-  );
-  const collected = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && /^[1-3]$/.test(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
-  }).catch(() => null);
-
-  if (!collected?.size) {
-    return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** باختا تە چوو.`);
-  }
+  await message.reply(`**${title}** • باخت: **${coinText(bet)}**\n${item.q}\n\n${answers.map((a, i) => `**${i + 1}.** ${a}`).join('\n')}\n\n${message.author}، وەڵامێ ژ 1 تا 3 بنڤیسە. ⏳ 30 چرکە`);
+  const collected = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[1-3]$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
+  if (!collected?.size) return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** چوو.`);
   if (Number(collected.first().content.trim()) - 1 === correct) {
-    const payout = bet * 2;
-    const balance = await grantCoins(message.guild.id, message.author.id, payout);
-    return message.reply(`🎉 وەڵاما ڕاستە! **+${coinText(bet)}** قازانج کر (**${coinText(payout)}** هاتە دان). باڵانس: **${coinText(balance)}**`);
+    const balance = await grantCoins(message.guild.id, message.author.id, bet * 2);
+    return message.reply(`🎉 وەڵاما ڕاستە! **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`❌ خەلەت بوو! وەڵاما ڕاست: **${answers[correct]}**. **-${coinText(bet)}** ژ باڵانسا تە کەم بوو • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`❌ خەلەت بوو! **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runGuess(message, args) {
   const bet = await startBetGame(message, args, 'gs');
   if (!bet) return;
-
   const answer = Math.floor(Math.random() * 5) + 1;
-  await message.reply(`🎯 **KRD Number Guess** • باخت: **${coinText(bet)}**\nژمارەکا نهێنی ژ **1 تا 5** هەلبژێرە و بنڤیسە. ${message.author} — 30 چرکە.`);
-  const result = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && /^[1-5]$/.test(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
-  }).catch(() => null);
-
+  await message.reply(`🎯 **KRD Number Guess** • باخت: **${coinText(bet)}**\nژمارەکا نهێنی ژ **1 تا 5** هەلبژێرە. ${message.author} — 30 چرکە.`);
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[1-5]$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
   if (!result?.size) return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** چوو.`);
   if (Number(result.first().content) === answer) {
-    const payout = bet * 2;
-    const balance = await grantCoins(message.guild.id, message.author.id, payout);
-    return message.reply(`🎯✨ دروستە! **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
+    const balance = await grantCoins(message.guild.id, message.author.id, bet * 2);
+    return message.reply(`🎯✨ دروستە! ژمارەیا دروست **${answer}** بوو • **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`❌ ژمارەیا ڕاست **${answer}** بوو. **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`❌ ژمارەیا دروست **${answer}** بوو. **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runCoinflip(message, args) {
   const bet = await startBetGame(message, args, 'cf');
   if (!bet) return;
-
   await message.reply(`🪙 **KRD Coinflip** • باخت: **${coinText(bet)}**\n1️⃣ 🦁 شێر\n2️⃣ ✍️ تاسەر\n\n${message.author}، 1 یان 2 بنڤیسە. ⏳ 30 چرکە.`);
-  const collected = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && ['1', '2'].includes(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
-  }).catch(() => null);
-
+  const collected = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && ['1', '2'].includes(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
   if (!collected?.size) return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** چوو.`);
   const result = Math.random() < 0.5 ? 1 : 2;
   const sideText = result === 1 ? '🦁 شێر' : '✍️ تاسەر';
   if (Number(collected.first().content) === result) {
-    const payout = bet * 2;
-    const balance = await grantCoins(message.guild.id, message.author.id, payout);
-    return message.reply(`🪙 ${sideText} هات! 🎉 سەرکەفتی (**+${coinText(bet)}**) • باڵانس: **${coinText(balance)}**`);
+    const balance = await grantCoins(message.guild.id, message.author.id, bet * 2);
+    return message.reply(`🪙 دروستە! هاتە ${sideText} • **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`🪙 ${sideText} هات! ❌ دۆڕاندی (**-${coinText(bet)}**) • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`🪙 هاتە ${sideText} • ❌ دۆڕاندی (**-${coinText(bet)}**) • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runDice(message, args) {
   const bet = await startBetGame(message, args, 'dc');
   if (!bet) return;
-
   const roll = Math.floor(Math.random() * 6) + 1;
   const face = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][roll - 1];
   if (roll >= 4) {
     const mult = roll === 6 ? 3 : 2;
     const balance = await grantCoins(message.guild.id, message.author.id, bet * mult);
-    return message.reply(`🎲 ${face} تاس هاتە **${roll}**! 🎉 سەرکەفتی (**x${mult}**) • باڵانس: **${coinText(balance)}**`);
+    return message.reply(`🎲 ${face} تاس هاتە **${roll}**! سەرکەفتی (**x${mult}**) • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`🎲 ${face} تاس هاتە **${roll}**! ❌ دۆڕاندی (**-${coinText(bet)}**) • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`🎲 ${face} تاس هاتە **${roll}**! دۆڕاندی (**-${coinText(bet)}**) • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runMath(message, args) {
   const bet = await startBetGame(message, args, 'mt');
   if (!bet) return;
-
   const a = Math.floor(Math.random() * 12) + 3;
   const b = Math.floor(Math.random() * 12) + 2;
   const op = Math.random() < 0.5 ? '+' : '×';
   const answer = op === '+' ? a + b : a * b;
-
   await message.reply(`➗ **KRD Math Challenge** • باخت: **${coinText(bet)}**\n${message.author}، **${a} ${op} ${b} = ?** (30 چرکە)`);
-  const result = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && /^\d{1,4}$/.test(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
-  }).catch(() => null);
-
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^\d{1,4}$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
   if (!result?.size) return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** چوو.`);
   if (Number(result.first().content) === answer) {
-    const payout = bet * 2;
-    const balance = await grantCoins(message.guild.id, message.author.id, payout);
+    const balance = await grantCoins(message.guild.id, message.author.id, bet * 2);
     return message.reply(`🧠 دروستە! **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`❌ وەڵاما ڕاست **${answer}** بوو. **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`❌ خەلەت بوو! **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runWordGame(message, args) {
   const bet = await startBetGame(message, args, 'wd');
   if (!bet) return;
-
   const words = ['JAVASCRIPT', 'FUNCTION', 'VARIABLE', 'DATABASE', 'BROWSER', 'DEVELOPER'];
   const word = words[Math.floor(Math.random() * words.length)];
   const mixed = shuffled([...word]).join('');
-
   await message.reply(`🔤 **KRD Word Scramble** • باخت: **${coinText(bet)}**\nوشەیا تێکەڵکراو ڕێکبخە: **${mixed}**\n${message.author} — 40 چرکە.`);
-  const result = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && /^[a-zA-Z]{3,20}$/.test(m.content.trim()),
-    max: 1, time: 40_000, errors: ['time'],
-  }).catch(() => null);
-
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[a-zA-Z]{3,20}$/.test(m.content.trim()), max: 1, time: 40_000, errors: ['time'] }).catch(() => null);
   if (!result?.size) return message.reply(`⏰ کات تەواو بوو؛ **${coinText(bet)}** چوو.`);
   if (norm(result.first().content) === word.toLowerCase()) {
-    const payout = bet * 2;
-    const balance = await grantCoins(message.guild.id, message.author.id, payout);
-    return message.reply(`🏆 دروستە! **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
+    const balance = await grantCoins(message.guild.id, message.author.id, bet * 2);
+    return message.reply(`🏆 دروستە! وشەیا دروست **${word}** بوو • **+${coinText(bet)}** قازانج • باڵانس: **${coinText(balance)}**`);
   }
   const current = await getEconomy(message.guild.id, message.author.id);
-  return message.reply(`❌ وشەیا ڕاست **${word}** بوو. **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
+  return message.reply(`❌ وشەیا دروست **${word}** بوو. **-${coinText(bet)}** کەم بوو • باڵانس: **${coinText(current.coins)}**`);
 }
 
 async function runMusicPrefix(message, player, command, args) {
