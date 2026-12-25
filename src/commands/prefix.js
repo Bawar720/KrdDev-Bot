@@ -1,7 +1,4 @@
-import {
-  EmbedBuilder,
-  PermissionFlagsBits,
-} from 'discord.js';
+import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import {
   claimReward, getEconomy, getLeaderboard, grantCoins, transferCoins,
   saveMemberProfile, getMemberProfile,
@@ -20,10 +17,9 @@ const QUESTIONS = [
   { q: 'HTML کورکراوەیا چییە؟', a: ['HyperText Markup Language', 'HighText Machine Language', 'Home Tool Markup Link'], c: 0 },
   { q: 'Git بۆ چی دهێتە بکارئینان؟', a: ['گۆڕینا وێنە', 'بەڕێڤەبرنا وەشانێن کۆدێ', 'دروستکرنا وێبسایت'], c: 1 },
   { q: 'کام CSS property ڕەنگێ دەقێ دیاری دکەت؟', a: ['font-size', 'color', 'display'], c: 1 },
-  { q: 'کام زمان بۆ structure ـا وێبسایتێ دهێتە بکارئینان؟', a: ['HTML', 'Python', 'SQL'], c: 0 },
   { q: 'API چییە؟', a: ['Application Programming Interface', 'Automatic Program Internet', 'Applied Page Index'], c: 0 },
   { q: 'کام JavaScript keyword بۆ گۆڕاوێ نەگۆڕ دهێتە بکارئینان؟', a: ['let', 'const', 'var'], c: 1 },
-  { q: 'کام تاگ وێنە ل HTML نیشان ددەت؟', a: ['<image>', '<picture>', '<img>'], c: 2 },
+  { q: 'کام tag وێنە ل HTML نیشان ددەت؟', a: ['<image>', '<picture>', '<img>'], c: 2 },
 ];
 const RIDDLES = [
   { q: 'چییە هەرچەندە ژێ ببڕی، درێژتر دبیت؟', a: ['ڕێگا', 'قەڵەم', 'کتێب'], c: 0 },
@@ -34,127 +30,150 @@ const RIDDLES = [
   { q: 'هەرچەندە پڕتر بیت، سوک‌تر دبی؛ چییە؟', a: ['بالۆن', 'سنگ', 'دار'], c: 0 },
   { q: 'ل شەڤێ دەرکەڤیت و ل ڕۆژێ ون دبیت؛ چییە؟', a: ['ئەستێرە', 'گوڵ', 'دار'], c: 0 },
 ];
-const PUBLIC_HELP = [
-  ['help / h', 'هەمی فەرمانێن ئەندامان ببینە'],
-  ['play / p <url|ناڤ>', 'موزیک ل ڤۆیسێ بلەیزە'],
-  ['pause / resume / skip / stop', 'کۆنترۆلا موزیکێ'],
-  ['queue / nowplaying / volume <1-100> / leave', 'ڕیزا موزیکێ و دەنگ'],
-  ['cv', 'CV ـا خۆ دروست بکە؛ بۆت پرسیارێ دکەت'],
-  ['profile [@member]', 'پرۆفایلا CV و KRD ببینە'],
-  ['daily / work / balance', 'پارە وەربگرە و باڵانسێ ببینە'],
-  ['pay @member <amount>', 'KRD بۆ ئەندامەکێ دی بنێرە'],
-  ['leaderboard', 'لیستا پێشەنگێن KRD ببینە'],
-  ['trivia / riddle / guess / dice', 'یاری و وەرگرتنا KRD'],
-  ['cf / coinflip', 'شێر یان تاسەر هەلبژێرە'],
-  ['serverinfo / userinfo [@member]', 'زانیاریێن گشتی یێن سێرڤەر/ئەندام'],
-  ['poll <پرسیار> | <هەڵبژاردن> | <هەڵبژاردن>', 'ڕاپرسییەکێ دروست بکە'],
-  ['suggest <پێشنیار>', 'پێشنیارێک بنێرە'],
+const HELP = [
+  ['kd trivia / tr', 'پرسیارا زانستی؛ بردن = +25 KRD'],
+  ['kd riddle / rd', 'مەتەل؛ بردن = +20 KRD'],
+  ['kd guess / gs', 'ژمارەیا نهێنی؛ بردن = +15 KRD'],
+  ['kd coinflip / cf', 'شێر یان تاسەر؛ یارییەکا خۆڕایی'],
+  ['kd dice / dc', 'تاسێ بخە؛ بێ باخت و بێ wager'],
+  ['kd math / mt', 'یارییا بیرکاری؛ بردن = +20 KRD'],
+  ['kd word / wd', 'وشەیەکا تێکەڵا ڕێکبخە؛ بردن = +20 KRD'],
+  ['kd leaderboard / ld', 'لیستا پێشەنگێن کۆین'],
+  ['kd balance / bal', 'باڵانسا KRD'],
+  ['kd profile / prf', 'پرۆفایلا یاریزان، کۆین و Level'],
+  ['kd daily / work', 'وەرگرتنا پاداشتێ ڕۆژانە و کار'],
+  ['kd pay @member <amount>', 'گواستنەوەی کۆین بۆ ئەندامەکێ دی'],
 ];
-
 const norm = value => String(value ?? '').trim().toLowerCase();
 const shuffled = values => [...values].sort(() => Math.random() - 0.5);
 const coinText = value => `${Number(value).toLocaleString('en-US')} KRD`;
+const clampText = (value, max = 1000) => String(value || '—').slice(0, max);
 
-async function runQuestionGame(message, kind) {
-  const item = kind === 'trivia'
-    ? QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)]
-    : kind === 'riddle'
-      ? RIDDLES[Math.floor(Math.random() * RIDDLES.length)]
-      : null;
-  let question, answers, correct, reward;
-  if (kind === 'guess') {
-    correct = Math.floor(Math.random() * 5) + 1;
-    answers = [1, 2, 3, 4, 5].map(String);
-    question = `🎯 ژمارەکا نهێنی ژ ١ تا ٥ هەلبژێرە:\n${answers.map(n => `**${n}.** ${n}`).join('　')}`;
-    reward = 15;
-  } else {
-    const order = shuffled([0, 1, 2]);
-    answers = order.map(index => item.a[index]);
-    correct = order.indexOf(item.c);
-    question = `${item.q}\n\n${answers.map((answer, index) => `**${index + 1}.** ${answer}`).join('\n')}`;
-    reward = kind === 'trivia' ? 25 : 20;
-  }
-  const title = kind === 'trivia' ? '🧠 KRD Trivia' : kind === 'riddle' ? '🧩 KRD Matal' : '🎯 KRD Guess';
-  await message.reply(`**${title}**\n${question}\n\n${message.author}، ژمارەیا وەڵامێ بنڤیسە (1-${answers.length}). ⏳ 30 چرکە`);
-  const collected = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && /^[1-5]$/.test(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
+async function collectAnswer(message, prompt, { optional = false, max = 160 } = {}) {
+  await message.channel.send(`${message.author} ${prompt}${optional ? '\n_(بۆ تێپەڕاندن بنڤیسە: skip)_ ' : ''}\n_(بۆ هەلوەشاندنەوە: cancel)_`);
+  const result = await message.channel.awaitMessages({
+    filter: m => m.author.id === message.author.id && !m.author.bot,
+    max: 1, time: 90_000, errors: ['time'],
   }).catch(() => null);
-  if (!collected?.size) return message.reply('⏰ کات تەواو بوو؛ یارییەکە کۆتایی هات. جارەکا دی هەوڵ بدە!');
-  const choice = Number(collected.first().content.trim()) - 1;
-  const won = kind === 'guess' ? choice + 1 === correct : choice === correct;
-  if (won) {
-    const balance = await grantCoins(message.guild.id, message.author.id, reward);
-    return message.reply(`🎉✨ وەڵاما ڕاستە! **+${reward} KRD** وەرگرتی. باڵانسا تە: **${coinText(balance)}**`);
-  }
-  const correctText = kind === 'guess' ? String(correct) : answers[correct];
-  return message.reply(`💫 ئەڤجار وەڵام خەلەت بوو. وەڵاما ڕاست: **${correctText}**. هیچ KRD ژ تە نەهاتە کەمکرنێ.`);
-}
-
-async function runCoinflip(message) {
-  await message.reply(`🪙 **Coinflip**\n1️⃣ 🦁 شێر\n2️⃣ ✍️ تاسەر\n\n${message.author}، 1 یان 2 بنڤیسە. 30 چرکە هەیە.`);
-  const collected = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && ['1', '2'].includes(m.content.trim()),
-    max: 1, time: 30_000, errors: ['time'],
-  }).catch(() => null);
-  if (!collected?.size) return message.reply('⏰ کات تەواو بوو؛ Coinflip هاتە داخستن.');
-  const result = Math.random() < 0.5 ? 1 : 2;
-  const won = Number(collected.first().content.trim()) === result;
-  return message.reply(`🪙 ${result === 1 ? '🦁 شێر' : '✍️ تاسەر'} هات! ${won ? '🎉 هەڵبژاردنا تە دروست بوو!' : 'جارەکا دی هەوڵ بدە!'} ئەڤ یارییە تەنها بۆ خۆشییە؛ KRD نەدەیت و KRD ژێ ناکرێت.`);
+  if (!result?.size) throw new Error('TIMEOUT');
+  const value = result.first().content.trim();
+  if (norm(value) === 'cancel') throw new Error('CANCEL');
+  if (optional && norm(value) === 'skip') return '';
+  if (!value || value.length > max) throw new Error('INVALID');
+  return value;
 }
 
 async function createCv(message) {
-  await message.reply(
-    '🪪 **KRD.DEV CV**\n' +
-    'تکایە تەنها زانیارییێن گشتی بنێرە؛ ناڤێ تەواو، بەروارێ لەدایکبوونێ، ژمارەی تەلەفۆن و ناونیشانی ورد مەنووسە.\n\n' +
-    '**ب ئەڤ ڕیزبەندییێ بنێرە (هەر خانە د ناڤبەرا | دا):**\n' +
-    '`Display name | Work | Device (optional) | Spoken languages | Programming languages | Country (optional) | Bio (optional)`\n\n' +
-    '**نموونە:**\n' +
-    '`Bawar | Web Developer | GT30 Pro | Kurdish, English | HTML, CSS, JavaScript | Kurdistan | I build websites.`\n\n' +
-    'تەنها 60 چرکە هەیە؛ CV ـەکەت د پەیامەکا گشتی دا دێ دیار بیت.'
-  );
-  const collected = await message.channel.awaitMessages({
-    filter: m => m.author.id === message.author.id && !m.author.bot,
-    max: 1, time: 60_000, errors: ['time'],
-  }).catch(() => null);
-  if (!collected?.size) return message.reply('⏰ کات تەواو بوو. دەتوانی دووبارە `krd cv` بنڤیسیت.');
-  const parts = collected.first().content.split('|').map(value => value.trim());
-  if (parts.length < 4 || parts[0].length > 60 || parts[1].length > 120 || parts[2].length > 100 || parts[3].length > 120 || (parts[4] || '').length > 180 || (parts[5] || '').length > 60 || (parts[6] || '').length > 500) {
-    return message.reply('❌ شێوازێ نڤیسینێ دروست نەبوو یان دەق زۆر درێژ بوو. `krd cv` دووبارە بکە و خانەکان ب `|` جودا بکە.');
+  await message.reply('🪪 **KRD.DEV — CV Builder**\nCV ـەکەت بە پرسیاری یەک بە یەک دروست دەکەین. وەڵامەکانت دەتوانیت بە ئینگلیزی یان کوردی بنڤیسیت. تەنها زانیاریی گشتی بنێرە؛ ژمارەی تەلەفۆن، ناونیشانی ورد یان زانیاریی نهێنی مەنووسە.');
+  const fields = {};
+  try {
+    fields.displayName = await collectAnswer(message, '**1/8 — Display name:** ناڤێ پیشاندان چییە؟', { max: 60 });
+    fields.title = await collectAnswer(message, '**2/8 — Title:** سەردێڕێ CV چی بیت؟ (وەک Frontend Developer)', { max: 90 });
+    fields.work = await collectAnswer(message, '**3/8 — Work:** کار یان پسپۆرییا تە چییە؟', { max: 120 });
+    fields.device = await collectAnswer(message, '**4/8 — Device (optional):** کام ئامێر بکار دئینی؟', { optional: true, max: 100 });
+    fields.spokenLanguages = await collectAnswer(message, '**5/8 — Spoken languages:** چ زمانان دزانی؟', { max: 120 });
+    fields.programmingLanguages = await collectAnswer(message, '**6/8 — Programming:** چ زمانێن پرۆگرامسازی دزانی؟', { optional: true, max: 180 });
+    fields.country = await collectAnswer(message, '**7/8 — Region (optional):** ناڤچە/وڵاتێ گشتی؟', { optional: true, max: 60 });
+    fields.bio = await collectAnswer(message, '**8/8 — Bio (optional):** کورتە باسەکا خۆ بنڤیسە.', { optional: true, max: 500 });
+  } catch (error) {
+    if (error.message === 'TIMEOUT') return message.channel.send('⏰ کات تەواو بوو. بۆ دەستپێکرنا CV ـێ نوێ `krd cv` بنڤیسە.');
+    if (error.message === 'CANCEL') return message.channel.send('✖️ دروستکرنا CV هاتە هەلوەشاندنەوە.');
+    return message.channel.send('⚠️ وەڵامەک نەگونجا بوو یان زۆر درێژ بوو. تکایە `krd cv` دووبارە بکە.');
   }
-  const bio = (parts[6] || '').replace(/^\(?\s*bio\s*:\s*/i, '').replace(/\)$/, '').trim();
-  const profile = {
-    displayName: parts[0], work: parts[1], device: parts[2] || null,
-    spokenLanguages: parts[3], programmingLanguages: parts[4] || null,
-    country: parts[5] || null, bio: bio || null,
-  };
-  await saveMemberProfile(message.guild.id, message.author.id, profile);
-  const embed = buildCvEmbed(message.author, profile);
-  return collected.first().reply({ content: `🪪 CV ـا ${message.author} هاتە دروستکرن:`, embeds: [embed], allowedMentions: { users: [message.author.id] } });
+  await saveMemberProfile(message.guild.id, message.author.id, fields);
+  const embed = buildCvEmbed(message.author, { ...fields, display_name: fields.displayName, spoken_languages: fields.spokenLanguages, programming_languages: fields.programmingLanguages });
+  return message.channel.send({ content: `✅ ${message.author}، CV ـەکەت بە سەرکەوتوویی دروست بوو! بۆ بینینی هەمیشەیی بنڤیسە: **krd profile**`, embeds: [embed], allowedMentions: { users: [message.author.id] } });
 }
 
 function buildCvEmbed(user, profile) {
   const embed = new EmbedBuilder().setColor(0x5865F2)
-    .setAuthor({ name: profile.display_name || user.username, iconURL: user.displayAvatarURL({ size: 256 }) })
+    .setTitle(clampText(profile.title || 'KRD.DEV Community Member', 256))
+    .setAuthor({ name: clampText(profile.display_name || user.username, 256), iconURL: user.displayAvatarURL({ size: 256 }) })
     .setThumbnail(user.displayAvatarURL({ size: 512 }))
-    .setDescription(profile.bio || 'KRD.DEV Community Member')
     .addFields(
-      { name: '💼 Work', value: profile.work || '—', inline: true },
-      { name: '📱 Device', value: profile.device || '—', inline: true },
-      { name: '🗣️ Spoken languages', value: profile.spoken_languages || '—', inline: false },
-      { name: '💻 Programming languages', value: profile.programming_languages || '—', inline: false },
+      { name: '💼 Work / تخصص', value: clampText(profile.work, 120), inline: true },
+      { name: '📱 Device', value: clampText(profile.device, 100), inline: true },
+      { name: '🗣️ Spoken languages', value: clampText(profile.spoken_languages, 120), inline: false },
+      { name: '💻 Programming languages', value: clampText(profile.programming_languages, 180), inline: false },
     );
-  if (profile.country) embed.addFields({ name: '🌍 Country / Region', value: profile.country, inline: true });
-  embed.setFooter({ text: 'KRD.DEV • Member CV' }).setTimestamp();
+  if (profile.country) embed.addFields({ name: '🌍 Region', value: clampText(profile.country, 60), inline: true });
+  if (profile.bio) embed.addFields({ name: '📝 Bio', value: clampText(profile.bio, 500), inline: false });
+  embed.setFooter({ text: 'KRD.DEV • Member CV' }).setTimestamp(profile.updated_at ? new Date(profile.updated_at) : new Date());
   return embed;
+}
+
+async function runQuestionGame(message, kind) {
+  const item = kind === 'trivia' ? QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)] : RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
+  const order = shuffled([0, 1, 2]);
+  const answers = order.map(index => item.a[index]);
+  const correct = order.indexOf(item.c);
+  const reward = kind === 'trivia' ? 25 : 20;
+  const title = kind === 'trivia' ? '🧠 KRD Trivia' : '🧩 KRD Riddle';
+  await message.reply(`**${title}**\n${item.q}\n\n${answers.map((a, i) => `**${i + 1}.** ${a}`).join('\n')}\n\n${message.author}، وەڵامێ ژ 1 تا 3 بنڤیسە. ⏳ 30 چرکە`);
+  const collected = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[1-3]$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
+  if (!collected?.size) return message.reply('⏰ کات تەواو بوو؛ یارییەکە کۆتایی هات.');
+  if (Number(collected.first().content.trim()) - 1 === correct) {
+    const balance = await grantCoins(message.guild.id, message.author.id, reward);
+    return message.reply(`🎉 وەڵاما ڕاستە! **+${reward} KRD** وەرگرتی. باڵانس: **${coinText(balance)}**`);
+  }
+  return message.reply(`💡 وەڵاما ڕاست: **${answers[correct]}**. هیچ کۆین ژ باڵانسا تە نەهاتە کەمکرنێ.`);
+}
+
+async function runGuess(message) {
+  const answer = Math.floor(Math.random() * 5) + 1;
+  await message.reply(`🎯 **KRD Number Guess**\nژمارەکا نهێنی ژ **1 تا 5** هەلبژێرە و بنڤیسە. ${message.author} — 30 چرکە.`);
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[1-5]$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
+  if (!result?.size) return message.reply('⏰ کات تەواو بوو.');
+  if (Number(result.first().content) === answer) {
+    const balance = await grantCoins(message.guild.id, message.author.id, 15);
+    return message.reply(`🎯✨ دروستە! **+15 KRD** — باڵانس: **${coinText(balance)}**`);
+  }
+  return message.reply(`جارەکا دی هەوڵ بدە! ژمارەیا ڕاست **${answer}** بوو؛ کۆینێن تە پاراستین.`);
+}
+
+async function runCoinflip(message) {
+  await message.reply(`🪙 **KRD Coinflip**\n1️⃣ 🦁 شێر\n2️⃣ ✍️ تاسەر\n\n${message.author}، 1 یان 2 بنڤیسە. ئەڤ یارییە خۆڕاییە و هیچ کۆینێک لەدەست نادەیت.`);
+  const collected = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && ['1', '2'].includes(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
+  if (!collected?.size) return message.reply('⏰ کات تەواو بوو.');
+  const result = Math.random() < 0.5 ? 1 : 2;
+  return message.reply(`🪙 ${result === 1 ? '🦁 شێر' : '✍️ تاسەر'} هات! ${Number(collected.first().content) === result ? '🎉 هەڵبژاردنا تە دروست بوو!' : 'جارەکا دی هەوڵ بدە!'} — یارییەکە بێ باخت و بێ wager ـە.`);
+}
+
+async function runMath(message) {
+  const a = Math.floor(Math.random() * 12) + 3;
+  const b = Math.floor(Math.random() * 12) + 2;
+  const op = Math.random() < 0.5 ? '+' : '×';
+  const answer = op === '+' ? a + b : a * b;
+  await message.reply(`➗ **KRD Math Challenge**\n${message.author}، ئەم پرسیارە وەڵام بدە: **${a} ${op} ${b} = ?** (30 چرکە)`);
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^\d{1,4}$/.test(m.content.trim()), max: 1, time: 30_000, errors: ['time'] }).catch(() => null);
+  if (!result?.size) return message.reply('⏰ کات تەواو بوو.');
+  if (Number(result.first().content) === answer) {
+    const balance = await grantCoins(message.guild.id, message.author.id, 20);
+    return message.reply(`🧠 زۆر باش! **+20 KRD** — باڵانس: **${coinText(balance)}**`);
+  }
+  return message.reply(`وەڵاما ڕاست **${answer}** بوو. کۆینێن تە پاراستین.`);
+}
+
+async function runWordGame(message) {
+  const words = ['JAVASCRIPT', 'FUNCTION', 'VARIABLE', 'DATABASE', 'BROWSER', 'DEVELOPER'];
+  const word = words[Math.floor(Math.random() * words.length)];
+  const mixed = shuffled([...word]).join('');
+  await message.reply(`🔤 **KRD Word Scramble**\nوشەیا تێکەڵکراو ڕێکبخە: **${mixed}**\n${message.author} — 40 چرکە.`);
+  const result = await message.channel.awaitMessages({ filter: m => m.author.id === message.author.id && /^[a-zA-Z]{3,20}$/.test(m.content.trim()), max: 1, time: 40_000, errors: ['time'] }).catch(() => null);
+  if (!result?.size) return message.reply('⏰ کات تەواو بوو.');
+  if (norm(result.first().content) === word.toLowerCase()) {
+    const balance = await grantCoins(message.guild.id, message.author.id, 20);
+    return message.reply(`🏆 دروستە! **+20 KRD** — باڵانس: **${coinText(balance)}**`);
+  }
+  return message.reply(`وشەیا ڕاست **${word}** بوو. کۆینێن تە پاراستین.`);
 }
 
 async function runMusicPrefix(message, player, command, args) {
   const voiceChannel = message.member?.voice?.channel;
   if (command === 'play' || command === 'p') {
-    if (!voiceChannel) return message.reply('🎧 پێشتر بچۆ ناڤ کەناڵەکا دەنگی، پاشی `krd p <SoundCloud URL یان ناڤێ گۆرانی>` بنڤیسە.');
+    if (!voiceChannel) return message.reply('🎧 پێشتر بچۆ ناڤ کەناڵەکا دەنگی، پاشی `kr p <SoundCloud URL یان ناڤێ گۆرانی>` بنڤیسە.');
     const query = args.join(' ').trim();
-    if (!query) return message.reply('❗ بەکارهێنان: `krd p <SoundCloud URL یان ناڤێ گۆرانی>`');
+    if (!query) return message.reply('❗ بەکارهێنان: `kr p <SoundCloud URL یان ناڤێ گۆرانی>`');
     let parsedUrl = null;
     try { parsedUrl = new URL(query); } catch {}
     if (parsedUrl && !['http:', 'https:'].includes(parsedUrl.protocol)) return message.reply('❌ لینکێ دروست بنێرە.');
@@ -167,31 +186,28 @@ async function runMusicPrefix(message, player, command, args) {
     if (!permissions?.has([PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) return message.reply('❌ بۆت پێویستی بە Connect و Speak هەیە.');
     await message.channel.sendTyping();
     try {
-      await player.play(voiceChannel, parsedUrl ? query : `scsearch:${query}`, {
-        nodeOptions: { metadata: { channel: message.channel }, volume: 70, leaveOnEmpty: true, leaveOnEmptyCooldown: 30_000, leaveOnEnd: false, leaveOnStop: true },
-      });
+      await player.play(voiceChannel, parsedUrl ? query : `scsearch:${query}`, { nodeOptions: { metadata: { channel: message.channel }, volume: 70, leaveOnEmpty: true, leaveOnEmptyCooldown: 30_000, leaveOnEnd: false, leaveOnStop: true } });
       return message.reply(`🎶 داواکارییا موزیکێ هاتە ناردن: **${query.slice(0, 180)}**`);
     } catch (error) {
-      return message.reply(`❌ موزیک نەهاتە پەخشکرن. هۆکار: ${String(error.message || error).slice(0, 240)}\nدڵنیابە bot ل ڤۆیسێدا Connect/Speak هەیە و extractor ـێ SoundCloud ل startup باربوویە.`);
+      return message.reply(`❌ موزیک نەهاتە پەخشکرن. هۆکار: ${String(error.message || error).slice(0, 220)}`);
     }
   }
   return player.context.provide({ guild: message.guild }, async () => {
     const queue = useQueue();
     if (!queue?.currentTrack) return message.reply('🎵 ل ڤێ سێرڤەرێ موزیک ناهێتە پەخشکرن.');
-    if (['pause', 'resume'].includes(command)) {
-      await queue.node.setPaused(command === 'pause');
-      return message.reply(command === 'pause' ? '⏸️ موزیک هاتە وەستاندن.' : '▶️ موزیک بەردەوام بوو.');
-    }
+    if (command === 'pause') { await queue.node.setPaused(true); return message.reply('⏸️ موزیک هاتە وەستاندن.'); }
+    if (command === 'resume' || command === 'rs') { await queue.node.setPaused(false); return message.reply('▶️ موزیک بەردەوام بوو.'); }
     if (command === 'skip') { await queue.node.skip(); return message.reply('⏭️ گۆرانی هاتە تێپەڕاندن.'); }
-    if (command === 'stop' || command === 'leave') { await queue.delete(); return message.reply(command === 'stop' ? '⏹️ موزیک و ڕیز هاتنە وەستاندن.' : '👋 بۆت ژ کەناڵا دەنگی دەرکەفت.'); }
-    if (command === 'nowplaying') return message.reply(`🎧 ئێستا: **${queue.currentTrack.title}**\n${queue.currentTrack.url || ''}`);
-    if (command === 'queue') {
+    if (command === 'stop' || command === 'leave') { await queue.delete(); return message.reply('⏹️ موزیک و ڕیز هاتنە وەستاندن.'); }
+    if (command === 'nowplaying' || command === 'np') return message.reply(`🎧 **ئێستا لە پەخشکردندایە:** ${queue.currentTrack.title}\n${queue.currentTrack.url || ''}`);
+    if (command === 'queue' || command === 'q') {
       const lines = queue.tracks.toArray().slice(0, 10).map((track, i) => `**${i + 1}.** ${track.title} • ${track.duration}`);
-      return message.reply(`🎵 **ئێستا:** ${queue.currentTrack.title}\n${lines.join('\n') || 'ڕیزا پاشتر بەتاڵە.'}`);
+      const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('🎵 KRD Music Queue').setDescription(`**ئێستا:** ${queue.currentTrack.title}\n\n${lines.join('\n') || 'ڕیزا پاشتر بەتاڵە.'}`).setFooter({ text: 'KRD.DEV Music' });
+      return message.reply({ embeds: [embed] });
     }
-    if (command === 'volume') {
+    if (command === 'volume' || command === 'vol') {
       const amount = Number(args[0]);
-      if (!Number.isInteger(amount) || amount < 1 || amount > 100) return message.reply('بەکارهێنان: `krd volume 1-100`');
+      if (!Number.isInteger(amount) || amount < 1 || amount > 100) return message.reply('بەکارهێنان: `kr vol 1-100`');
       await queue.node.setVolume(amount);
       return message.reply(`🔊 دەنگ هاتە ڕێکخستن ل **${amount}%**.`);
     }
@@ -199,94 +215,144 @@ async function runMusicPrefix(message, player, command, args) {
   });
 }
 
+async function showGameProfile(message, target = message.author) {
+  const data = await getEconomy(message.guild.id, target.id);
+  const rows = await getLeaderboard(message.guild.id, 1000);
+  const rank = Math.max(1, rows.findIndex(row => row.user_id === target.id) + 1);
+  const xp = Number(data.xp);
+  const level = Math.floor(Math.sqrt(xp / 100));
+  const nextLevelXp = (level + 1) ** 2 * 100;
+  const embed = new EmbedBuilder().setColor(0xF1C40F).setTitle(`🎮 ${target.username} • Game Profile`)
+    .setThumbnail(target.displayAvatarURL({ size: 512 }))
+    .addFields(
+      { name: '🪙 KRD Coins', value: `**${coinText(data.coins)}**`, inline: true },
+      { name: '⭐ Level', value: `**${level}**`, inline: true },
+      { name: '🏆 Server Rank', value: `**#${rank}**`, inline: true },
+      { name: '✨ XP', value: `${xp.toLocaleString('en-US')} / ${nextLevelXp.toLocaleString('en-US')}`, inline: false },
+    ).setFooter({ text: 'KRD.DEV • Game profile' });
+  return message.reply({ embeds: [embed] });
+}
+
+async function showServerInfo(message) {
+  const guild = message.guild;
+  const owner = await guild.fetchOwner().catch(() => null);
+  const channels = guild.channels.cache;
+  const textCount = channels.filter(c => c.type === 0 || c.type === 5).size;
+  const voiceCount = channels.filter(c => [2, 13].includes(c.type)).size;
+  const categoryCount = channels.filter(c => c.type === 4).size;
+  const roleCount = Math.max(0, guild.roles.cache.size - 1);
+  const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(`🏠 ${guild.name}`)
+    .setThumbnail(guild.iconURL({ size: 512 }))
+    .setDescription(guild.description || 'Welcome to the KRD.DEV community server.')
+    .addFields(
+      { name: '👑 Owner', value: owner ? `${owner.user}` : 'Unavailable', inline: true },
+      { name: '👥 Members', value: `**${guild.memberCount.toLocaleString('en-US')}**`, inline: true },
+      { name: '🚀 Boosts', value: `**${guild.premiumSubscriptionCount ?? 0}** • Level ${guild.premiumTier}`, inline: true },
+      { name: '💬 Text channels', value: String(textCount), inline: true },
+      { name: '🔊 Voice channels', value: String(voiceCount), inline: true },
+      { name: '📁 Categories', value: String(categoryCount), inline: true },
+      { name: '🎭 Roles', value: String(roleCount), inline: true },
+      { name: '😀 Emojis', value: String(guild.emojis.cache.size), inline: true },
+      { name: '📅 Created', value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>\n<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`, inline: true },
+      { name: '🆔 Server ID', value: `\`${guild.id}\``, inline: false },
+    ).setFooter({ text: 'KRD.DEV • Server Overview' }).setTimestamp();
+  if (guild.bannerURL()) embed.setImage(guild.bannerURL({ size: 1024 }));
+  return message.reply({ embeds: [embed] });
+}
+
 export async function handlePrefixMessage(message, player) {
   if (!message.guild || message.author.bot) return false;
-  const match = message.content.trim().match(/^krd(?:\s+([\w-]+))?(?:\s+([\s\S]*))?$/i);
+  const match = message.content.trim().match(/^(krd|kd|kr)(?:\s+([\w-]+))?(?:\s+([\s\S]*))?$/i);
   if (!match) return false;
-  const command = norm(match[1] || 'help');
-  const rawArgs = (match[2] || '').trim();
+  const prefix = norm(match[1]);
+  const command = norm(match[2] || 'help');
+  const rawArgs = (match[3] || '').trim();
   const args = rawArgs.split(/\s+/).filter(Boolean);
-  if (['help', 'h', '?'].includes(command)) {
-    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle('📘 KRD.DEV • فەرمانێن ئەندامان')
-      .setDescription('هەمی ئەڤ فەرمانە ب prefix `krd` کار دکەن؛ slash پێدڤی نینە. فەرمانێن moderator ل ڤێ لیستێ نینن.')
-      .addFields(PUBLIC_HELP.map(([name, description]) => ({ name: `\`krd ${name}\``, value: description, inline: false })))
-      .setFooter({ text: 'KRD.DEV • Public member commands' });
-    return message.reply({ embeds: [embed], allowedMentions: { repliedUser: false } });
+
+  if (prefix === 'kd') {
+    const aliases = { tr: 'trivia', rd: 'riddle', gs: 'guess', cf: 'coinflip', dc: 'dice', ld: 'leaderboard', bal: 'balance', prf: 'profile', mt: 'math', wd: 'word' };
+    const cmd = aliases[command] || command;
+    if (['help', 'h'].includes(cmd)) {
+      const embed = new EmbedBuilder().setColor(0xF1C40F).setTitle('🎮 KRD Games & Coins').setDescription('هەمی فەرمانێن یاری ب prefix **kd** کار دکەن. یارییەکان خۆڕایین؛ کۆینێن تە هەرگیز بۆ دۆڕان لێ ناهێن.').addFields(HELP.map(([name, desc]) => ({ name: `\` ${name} \``, value: desc, inline: false }))).setFooter({ text: 'KRD.DEV • Game Center' });
+      return message.reply({ embeds: [embed] });
+    }
+    if (cmd === 'profile') return showGameProfile(message, message.mentions.users.first() || message.author);
+    if (cmd === 'balance') { const data = await getEconomy(message.guild.id, message.author.id); return message.reply(`🪙 ${message.author} باڵانسا تە: **${coinText(data.coins)}**`); }
+    if (cmd === 'pay') {
+      const target = message.mentions.users.first(); const amount = Number(args.find(value => /^\d+$/.test(value)));
+      if (!target || !Number.isSafeInteger(amount) || amount < 1 || amount > 1_000_000) return message.reply('بەکارهێنان: `kd pay @member 100`');
+      if (target.bot || target.id === message.author.id) return message.reply('نەشێی کۆین بۆ بۆت یان بۆ خۆت بنێری.');
+      const transfer = await transferCoins(message.guild.id, message.author.id, target.id, amount);
+      if (!transfer.transferred) return message.reply('💸 باڵانسا تە بۆ ئەڤ گواستنەوەیێ نەبەسە.');
+      return message.reply(`💸 **${coinText(amount)}** بۆ ${target} هاتە ناردن. باڵانسا تە: **${coinText(transfer.senderCoins)}**`);
+    }
+    if (cmd === 'leaderboard') {
+      const rows = await getLeaderboard(message.guild.id, 10);
+      if (!rows.length) return message.reply('هێشتا چالاکییەک تۆمار نەبوویە.');
+      const lines = await Promise.all(rows.map(async (row, i) => { const user = await message.client.users.fetch(row.user_id).catch(() => null); return `**${i + 1}.** ${user?.username || 'Member'} — **${coinText(row.coins)}** • ${Math.floor(Math.sqrt(Number(row.xp) / 100))} Level`; }));
+      return message.reply({ embeds: [new EmbedBuilder().setColor(0xF1C40F).setTitle('🏆 KRD Coins Leaderboard').setDescription(lines.join('\n')).setFooter({ text: 'KRD.DEV • Top 10 players' })] });
+    }
+    if (cmd === 'daily' || cmd === 'work') {
+      const daily = cmd === 'daily'; const amount = daily ? DAILY_COINS : WORK_COINS[Math.floor(Math.random() * WORK_COINS.length)];
+      const result = await claimReward(message.guild.id, message.author.id, cmd, amount, daily ? 20 * 60 * 60_000 : 2 * 60 * 60_000);
+      if (!result.claimed) return message.reply(`⏳ پێشتر وەرگرتییە. دووبارە پشتی **${humanDuration(result.remainingMs)}** هەوڵ بدە.`);
+      return message.reply(`🎁 **+${amount} KRD** وەرگرتی. باڵانس: **${coinText(result.coins)}**`);
+    }
+    if (cmd === 'trivia' || cmd === 'riddle') return runQuestionGame(message, cmd);
+    if (cmd === 'guess') return runGuess(message);
+    if (cmd === 'coinflip') return runCoinflip(message);
+    if (cmd === 'dice') { const roll = Math.floor(Math.random() * 6) + 1; return message.reply(`🎲 ${['⚀','⚁','⚂','⚃','⚄','⚅'][roll - 1]} تاس هاتە **${roll}**. ئەڤ یارییە بۆ خۆشییە و کۆینێک ناهێنێتە مەترسییەوە.`); }
+    if (cmd === 'math') return runMath(message);
+    if (cmd === 'word') return runWordGame(message);
+    return message.reply('❔ فەرمانا یاری نەناسراوە. `kd help` بنڤیسە.');
   }
-  const musicNames = ['play','p','pause','resume','skip','stop','queue','nowplaying','volume','leave'];
-  if (musicNames.includes(command)) return runMusicPrefix(message, player, command, args);
-  if (command === 'cv') return createCv(message);
-  if (command === 'profile') {
+
+  if (prefix === 'kr') {
+    // `kr p` is Play. Pause is `kr pause` (or `kr ps`) to avoid the p alias collision.
+    const aliases = { q: 'queue', np: 'nowplaying', vol: 'volume', rs: 'resume', ps: 'pause' };
+    const cmd = aliases[command] || command;
+    if (['play','p','pause','resume','skip','stop','queue','q','nowplaying','np','volume','vol','leave','rs','ps'].includes(command) || ['play','pause','resume','queue','nowplaying','volume'].includes(cmd)) return runMusicPrefix(message, player, cmd === 'p' ? 'play' : cmd, args);
+    return message.reply('🎵 فەرمانا میوزیک نەناسراوە. نموونە: `kr p song name`، `kr pause`، `kr q`، `kr np`، `kr vol 70`.');
+  }
+
+  // KRD prefix: CV, server/user information and community tools.
+  const aliases = { si: 'serverinfo', ui: 'userinfo', sugg: 'suggest', peshnyar: 'suggest', py: 'suggest', prf: 'profile' };
+  const cmd = aliases[command] || command;
+  if (['help','h'].includes(cmd)) return message.reply('📘 **KRD.DEV Commands**\n• CV: `krd cv` / `krd profile`\n• Server: `krd si`\n• User: `krd ui [@member]`\n• Suggestion: `krd py <text>`\n• Music: `kr ...`\n• Games: `kd help`');
+  if (cmd === 'cv') return createCv(message);
+  if (cmd === 'profile') {
     const target = message.mentions.users.first() || message.author;
     const profile = await getMemberProfile(message.guild.id, target.id);
-    const economy = await getEconomy(message.guild.id, target.id);
-    if (!profile) return message.reply(target.id === message.author.id ? 'CV ـا تە هێشتا نینە؛ `krd cv` بنڤیسە.' : 'ئەم ئەندامە CV ـەکا تۆمارکری نینە.');
-    const embed = buildCvEmbed(target, profile).addFields({ name: '🪙 KRD Coins', value: coinText(economy.coins), inline: true }, { name: '⭐ Level', value: String(Math.floor(Math.sqrt(Number(economy.xp) / 100))), inline: true });
-    return message.reply({ embeds: [embed], allowedMentions: { repliedUser: false } });
+    if (!profile) return message.reply(target.id === message.author.id ? 'CV ـا تە هێشتا دروست نەکراوە؛ `krd cv` بنڤیسە.' : 'ئەم ئەندامە CV ـەکا تۆمارکری نینە.');
+    return message.reply({ embeds: [buildCvEmbed(target, profile)], allowedMentions: { repliedUser: false } });
   }
-  if (command === 'balance') {
-    const data = await getEconomy(message.guild.id, message.author.id);
-    return message.reply(`💰 ${message.author} باڵانسا تە: **${coinText(data.coins)}**`);
-  }
-  if (command === 'daily' || command === 'work') {
-    const daily = command === 'daily';
-    const amount = daily ? DAILY_COINS : WORK_COINS[Math.floor(Math.random() * WORK_COINS.length)];
-    const result = await claimReward(message.guild.id, message.author.id, command, amount, daily ? 20 * 60 * 60_000 : 2 * 60 * 60_000);
-    if (!result.claimed) return message.reply(`⏳ پێشتر وەرگرتییە. دووبارە پشتی **${humanDuration(result.remainingMs)}** هەوڵ بدە.`);
-    return message.reply(`${daily ? '🌞' : '🛠️'} **+${amount} KRD** وەرگرتی. باڵانس: **${coinText(result.coins)}**`);
-  }
-  if (command === 'pay') {
-    const target = message.mentions.users.first();
-    const amount = Number(args.find(value => /^\d+$/.test(value)));
-    if (!target || !Number.isSafeInteger(amount) || amount < 1 || amount > 1_000_000) return message.reply('بەکارهێنان: `krd pay @member 100`');
-    if (target.bot || target.id === message.author.id) return message.reply('نەشێی KRD بۆ بۆت یان بۆ خۆت بنێری.');
-    const result = await transferCoins(message.guild.id, message.author.id, target.id, amount);
-    if (!result.transferred) return message.reply('💸 باڵانسا تە بۆ ئەڤ گواستنەوەیێ نەبەسە.');
-    return message.reply(`💸 **${coinText(amount)}** بۆ ${target} هاتە ناردن. باڵانسا تە: **${coinText(result.senderCoins)}**`);
-  }
-  if (command === 'leaderboard') {
-    const rows = await getLeaderboard(message.guild.id, 10);
-    if (!rows.length) return message.reply('هێشتا چالاکییەک تۆمار نەبوویە.');
-    const lines = await Promise.all(rows.map(async (row, index) => {
-      const user = await message.client.users.fetch(row.user_id).catch(() => null);
-      return `**${index + 1}.** ${user?.username || 'Member'} — **${coinText(row.coins)}** • ${Math.floor(Math.sqrt(Number(row.xp) / 100))} Level`;
-    }));
-    return message.reply({ embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle('🏆 KRD Leaderboard').setDescription(lines.join('\n'))] });
-  }
-  if (['trivia','riddle','guess'].includes(command)) return runQuestionGame(message, command);
-  if (['cf','coinflip'].includes(command)) return runCoinflip(message);
-  if (command === 'dice') {
-    const roll = Math.floor(Math.random() * 6) + 1;
-    return message.reply(`🎲 ${['⚀','⚁','⚂','⚃','⚄','⚅'][roll - 1]} تاس هاتە **${roll}**. ${roll >= 5 ? '✨ ئەنجامێ باش!' : 'جارەکا دی هەوڵ بدە!'} ئەڤ یارییە بێ باخت و بێ wager ـە.`);
-  }
-  if (command === 'serverinfo') {
-    const guild = message.guild;
-    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(`🏠 ${guild.name}`).setThumbnail(guild.iconURL({ size: 256 }))
-      .addFields({ name: 'ئەندام', value: String(guild.memberCount), inline: true }, { name: 'کەناڵ', value: String(guild.channels.cache.size), inline: true }, { name: 'ڕۆڵ', value: String(guild.roles.cache.size), inline: true });
-    return message.reply({ embeds: [embed] });
-  }
-  if (command === 'userinfo') {
+  if (cmd === 'serverinfo') return showServerInfo(message);
+  if (cmd === 'userinfo') {
     const target = message.mentions.members.first() || message.member;
-    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(`👤 ${target.user.username}`).setThumbnail(target.user.displayAvatarURL({ size: 256 }))
-      .addFields({ name: 'Joined server', value: target.joinedAt ? `<t:${Math.floor(target.joinedAt.getTime() / 1000)}:R>` : '—', inline: true }, { name: 'Account created', value: `<t:${Math.floor(target.user.createdAt.getTime() / 1000)}:R>`, inline: true });
+    const created = Math.floor(target.user.createdTimestamp / 1000);
+    const joined = target.joinedTimestamp ? Math.floor(target.joinedTimestamp / 1000) : null;
+    const roles = target.roles.cache.filter(role => role.id !== message.guild.id).sort((a,b) => b.position-a.position).map(role => role.toString()).slice(0, 12);
+    const embed = new EmbedBuilder().setColor(0x5865F2).setTitle(`👤 ${target.user.username} • Member Card`).setThumbnail(target.user.displayAvatarURL({ size: 512 }))
+      .addFields(
+        { name: '🏷️ Display name', value: clampText(target.displayName, 100), inline: true },
+        { name: '📅 Joined', value: joined ? `<t:${joined}:D>\n<t:${joined}:R>` : '—', inline: true },
+        { name: '🗓️ Account created', value: `<t:${created}:D>\n<t:${created}:R>`, inline: true },
+        { name: `🎭 Roles (${roles.length})`, value: roles.join(' ') || 'No roles', inline: false },
+      ).setFooter({ text: `KRD.DEV • User ID: ${target.id}` });
     return message.reply({ embeds: [embed] });
   }
-  if (command === 'poll') {
+  if (cmd === 'poll') {
     const parts = rawArgs.split('|').map(v => v.trim()).filter(Boolean);
-    if (parts.length < 3 || parts.length > 6) return message.reply('بەکارهێنان: `krd poll پرسیار | هەڵبژاردن 1 | هەڵبژاردن 2 | ...` (2 تا 5 هەڵبژاردن).');
-    const [question, ...options] = parts;
-    const emojis = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
-    const embed = new EmbedBuilder().setColor(0x1ABC9C).setTitle('📊 KRD Poll').setDescription(`**${question}**\n\n${options.map((option, i) => `${emojis[i]} ${option}`).join('\n')}`).setFooter({ text: `Poll by ${message.author.username}` });
-    const poll = await message.channel.send({ embeds: [embed] });
+    if (parts.length < 3 || parts.length > 6) return message.reply('بەکارهێنان: `krd poll پرسیار | هەڵبژاردن 1 | هەڵبژاردن 2` (2 تا 5 هەڵبژاردن).');
+    const [question, ...options] = parts; const emojis = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
+    const poll = await message.channel.send({ embeds: [new EmbedBuilder().setColor(0x1ABC9C).setTitle('📊 KRD Poll').setDescription(`**${question}**\n\n${options.map((option, i) => `${emojis[i]} ${option}`).join('\n')}`).setFooter({ text: `Poll by ${message.author.username}` })] });
     for (let i = 0; i < options.length; i++) await poll.react(emojis[i]);
     return;
   }
-  if (command === 'suggest') {
-    if (!rawArgs) return message.reply('بەکارهێنان: `krd suggest پێشنیارا تە`');
+  if (cmd === 'suggest') {
+    if (!rawArgs) return message.reply('بەکارهێنان: `krd py پێشنیارا تە`');
     const embed = new EmbedBuilder().setColor(0x1ABC9C).setTitle('💡 KRD Community Suggestion').setDescription(rawArgs.slice(0, 1200)).setFooter({ text: `By ${message.author.username}` }).setTimestamp();
-    const sent = await message.channel.send({ embeds: [embed] });
-    await sent.react('👍'); await sent.react('👎');
-    return;
+    const sent = await message.channel.send({ embeds: [embed] }); await sent.react('👍'); await sent.react('👎'); return;
   }
-  return message.reply('❔ ئەڤ فەرمانە نەناسراوە. `krd help` بنڤیسە بۆ لیستا فەرمانان.');
+  return message.reply('❔ فەرمان نەناسراوە. `krd help` بۆ فەرمانێن KRD بنڤیسە.');
 }
