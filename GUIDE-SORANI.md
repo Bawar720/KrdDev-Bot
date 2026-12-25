@@ -1,82 +1,104 @@
-# ڕێنمایی KRD.DEV Discord Bot (بە کوردی)
+# ڕێبەرا KRD.DEV Bot v2.4.0
 
-## 1. پێش Upload
+## فەرمانێن ئەندامان
 
-1. فایلە ZIP ـەکە لە مۆبایلەکەت Extract بکە.
-2. بچۆ ناو فۆڵدەری `KrdDev-Bot` ـی Extract کراوە.
-3. ناوەڕۆکی ئەو فۆڵدەرە هەڵبژێرە: `src`، `package.json`، `Dockerfile`، `README.md` و فایلەکانی تر.
-4. لە GitHub بچۆ بۆ Repository ـی `Bawar720/KrdDev-Bot`.
-5. `Add file` → `Upload files` هەڵبژێرە و ناوەڕۆکی فۆڵدەری پرۆژەکە Upload بکە؛ فایلەکان دەبێت لە root ـی Repository بن، نەک لە ناو فۆڵدەری دووەمی `KrdDev-Bot`.
-6. `Commit changes` بکە.
+ئەندامان فەرمانان ب پەیاما ئاسایی و prefix ـا `krd` بکار دئینن؛ نە slash. وەڵاما بۆتێ د هەمان چەنێ دا دێتە نڤیسین و هەمی ئەندامێن دبینن چەنێ دکارن ببینن.
 
-> فایلە ZIP ـەکە بە تەنها لە GitHub ـدا Extract نابێت؛ پێویستە سەرەتا لە مۆبایلەکەت Extract بکەیت، پاشان ناوەڕۆکەکە Upload بکەیت.
+```text
+krd help
+krd h
+krd p <SoundCloud URL یان ناڤێ گۆرانی>
+krd cv
+krd profile
+krd trivia
+krd riddle
+krd guess
+krd cf
+krd balance
+krd daily
+krd work
+krd pay @member 100
+krd leaderboard
+```
 
-## 2. دروستکردنی Discord Bot
+`krd help` تەنها فەرمانێن ئەندامان نیشان ددەت؛ فەرمانێن moderator تێدا نینن.
 
-1. بچۆ بۆ https://discord.com/developers/applications و Application ـێکی نوێ دروست بکە.
-2. لە بەشی Bot، Bot ـەکە دروست بکە و Token ـەکە وەربگرە؛ Token ـەکەت بە هیچ کەس مەدە.
-3. لە Privileged Gateway Intents ئەمانە Enable بکە:
-   - Server Members Intent
-   - Message Content Intent
-4. Application ID لە General Information کۆپی بکە.
-5. Bot ـەکە بە scope ـەکانی `bot` و `applications.commands` بانگهێشتی Server ـەکەت بکە.
+## فەرمانێن moderator
 
-## 3. Railway
+ئەم فەرمانە تەنها Slash ـن و ب prefix ـا `krd` ناکارکن:
 
-1. لە Railway پڕۆژەیەک دروست بکە و GitHub Repository ـەکەت Deploy بکە.
-2. PostgreSQL Service زیاد بکە.
-3. لە Variables ـی Bot Service ئەمانە دابنێ:
-   - `DISCORD_TOKEN` = Token ـی Bot
-   - `DISCORD_CLIENT_ID` = Application ID
-   - `DATABASE_URL` = Reference ـی `DATABASE_URL` ـی PostgreSQL Service
-   - `DISCORD_GUILD_ID` = ID ـی Server ـی تاقیکردنەوە (ئارەزوومەندانە)
-   - `PGSSL` = `false`، مەگەر Database ـەکەت TLS داوا بکات
-   - `LOG_LEVEL` = `info`
-4. Deploy بکە و Logs ببینە. دەبێت `Database schema is ready` و `Logged in as ...` ببینیت.
+- `/ban`، `/kick`، `/timeout`، `/untimeout`
+- `/warn`، `/warnings`
+- `/purge`، `/clear`
+- `/config`
+- `/role`، `/rolepanel`
+- `/broadcast`، `/giveaway`، `/ticketpanel`
 
-## 4. Register ـکردنی Slash Commands
+## CV ـا ئەندام
 
-لە Terminal ـێک کە Node.js و npm ـی تێدایە:
+`krd cv` پەیامەکێ ددەت و داوا دکەت زانیارییێن خۆ ب ئەڤ ڕیزبەندییێ بنێری:
+
+```text
+Display name | Work | Device (optional) | Spoken languages | Programming languages | Country/region (optional) | Bio (optional)
+```
+
+نموونە:
+
+```text
+Bawar | Web Developer | GT30 Pro | Kurdish, English | HTML, CSS, JavaScript | Kurdistan | I build websites.
+```
+
+CV د PostgreSQL دا دهێتە پاراستن و د چەنێ دا ب Embed ـەکا گشتی دهێتە نیشاندان. `krd profile` CV و باڵانسا KRD ـێ نیشان ددەت؛ `krd profile @member` CV ـا ئەندامەکێ دی نیشان ددەت. وێنەیا Discord ـێ ئەندام د thumbnail ـێ سەر-ڕاست دا دهێتە نیشاندان.
+
+بۆ پاراستنا تایبەتمەندیێ، CV ناڤێ یاسایی تەواو، تەمەنێ ورد، ڕۆژا لەدایکبوونێ، ژمارەیا تەلەفونێ یان ناڤونیشانا مالێ داوا ناکەت. تەنها زانیارییێن گشتی بنێرە.
+
+## یاری و KRD Coins
+
+- `krd trivia`: سێ هەلبژاردن؛ وەڵاما ڕاست +25 KRD.
+- `krd riddle`: سێ هەلبژاردن؛ وەڵاما ڕاست +20 KRD.
+- `krd guess`: پێنج هەلبژاردن؛ وەڵاما ڕاست +15 KRD.
+- `krd cf` / `krd coinflip`: دوو ئەنجام، تەنها بۆ خۆشی.
+- `krd dice`: تاس، تەنها بۆ خۆشی.
+
+هیچ پارەدانێ بۆ چوونە ناڤ یارییان، wager یان کەمکرنا KRD بۆ وەڵاما خەلەت نینە. `krd daily` و `krd work` بەپێی cooldown پارە ددەن. `krd pay @member amount` پارە ب transaction ـا database دگوازیتەڤە و باڵانسا نێرەر دپشکنیت.
+
+## موزیک
+
+د کەناڵا دەنگی دا بچۆ و بنڤیسە:
+
+```text
+krd p <SoundCloud URL یان ناڤێ گۆرانی>
+```
+
+فەرمانێن دی: `krd pause`، `krd resume`، `krd skip`، `krd stop`، `krd queue`، `krd nowplaying`، `krd volume 1-100`، `krd leave`.
+
+Discord Player v7 ب extractor ـێن فەرمی SoundCloud و direct audio URL پشتگیری دکەت. YouTube playback ژ extractor ـێن فەرمی v7 هاتیە ژێبرن؛ بۆیە YouTube و TikTok ل ڤێ build ـێ دا ناکارکن. موزیک هەر پێدڤی ب مۆڵەتێن Connect/Speak، سەرچاوەیا کارا و FFmpeg هەیە. Dockerfile ـا پڕۆژە FFmpeg دادمەزرێنیت. پشکنینا Syntax بەس نینە بۆ پشتڕاستکرنا پەخشکرنا ڕاستەقینە؛ پێویستە د کەناڵەکا دەنگی دا تاقی بکرێت.
+
+## Role Panel
+
+`/rolepanel` تا 20 ڕۆڵ، Header/Title، Description، Footer و Thumbnail ـا ل سەر-ڕاست دروست دکەت. تەنها ڕۆڵێن ئاسایی یێن ژ ڕۆڵا بۆتێ نزم دهێنە قبوڵکرن.
+
+## پێداویستی و دامەزراندن
+
+- Node.js 20.11 یان نویتر
+- PostgreSQL
+- Discord Bot Token و Application ID
+- چالاککرنا **Message Content Intent** و **Server Members Intent** د Discord Developer Portal دا
+- FFmpeg (د Dockerfile دا هاتیە دانان)
+
+Variables ـێن پێدڤی:
+
+- `DISCORD_TOKEN`
+- `DISCORD_CLIENT_ID`
+- `DISCORD_GUILD_ID` (ئارەزوومەندانە)
+- `DATABASE_URL`
+- `PGSSL` (ئارەزوومەندانە)
+- `LOG_LEVEL` (ئارەزوومەندانە)
+
+دوای Deploy ل Railway، د Console ـا Bot Service دا تەنها جارێک ئەڤ فەرمانە جێبەجێ بکە:
 
 ```bash
-npm install
 npm run commands:deploy
 ```
 
-پێشتر `.env` دروست بکە و Token، Application ID، و Database URL تێدا دابنێ. ئەگەر لە مۆبایلەکەت Terminal بەکار دەهێنیت، دەتوانیت ئەم هەنگاوە لە Ubuntu/Termux جێبەجێ بکەیت.
-
-## 5. ڕێکخستنی Server
-
-لە Discord ئەم فرمانانە بەکاربهێنە:
-
-```text
-/config logs channel:#bot-logs
-/config welcome channel:#welcome
-/config goodbye channel:#goodbye
-/config autorole role:@Member
-/config antispam enabled:true limit:6
-/rolepanel role:@Announcements
-/ticketpanel
-```
-
-## ئاگاداریی موزیک
-
-بەشی موزیک تەنها SoundCloud و بەستەری ڕاستەوخۆی فایلە دەنگییەکان وەک سەرچاوەی پشتگیریکراو وەردەگرێت. YouTube و TikTok لەم وەشانەدا بۆ playback پشتگیری ناکرێن. چەند دۆمەینی ناوەڕۆکی گەورەساڵان لە blocklist ـێکی سادەدا ڕەت دەکرێنەوە؛ ئەمە فلتەرێکی تەواو نییە. FFmpeg لە Docker image ـەکەدا دانراوە.
-
-## پاراستنی نهێنییەکان
-
-- `.env` هەرگیز Upload مەکە.
-- Token ـی Discord لە GitHub، Screenshot یان Chat بڵاو مەکەرەوە.
-- ئەگەر Token ـەکەت بڵاو بوو، لە Discord Developer Portal نوێی بکەرەوە.
-
-## فەرمانە نوێکان
-- `/clear amount` و `/purge amount`: پاککردنەوەی نامەکانی دوا.
-- `/balance`: بینینی باڵانسی کۆین.
-- `/pay user amount`: ناردنی کۆین بۆ ئەندامێکی تر.
-- `/leaderboard`: پێشەنگی کۆین، XP و ئاست.
-- `/trivia`، `/riddle`، `/dice`، `/guess`، `/coinflip`: یارییەکانی کۆمەڵگا.
-
-دوای Deploy، لە Railway > Console ئەم فەرمانە تەنها جارێک جێبەجێ بکە:
-`npm run commands:deploy`
-
-تێبینی: بەستەرەکانی YouTube و TikTok لەم وەشانەدا سەرچاوەی پشتگیریکراو نین و پەخشیان ناکرێت. هەر سەرچاوەیەکی نوێ پێویستی بە extractor ـێکی بەردەوام و تاقیکراوە هەیە.
+ئەم فەرمانە مێنیویا Slash نوێ دکەت و تەنها فەرمانێن moderator تێدا ددەمینن. PostgreSQL مەسڕەوە و `DATABASE_URL` یان Variables ـێن Railway مەگۆڕە. `.env` و Discord Token ب GitHub ـێ ڤە مەکە.

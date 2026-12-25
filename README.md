@@ -1,47 +1,101 @@
 # KRD.DEV Discord Bot
 
-KRD.DEV Bot v2.3.0 — A Discord community bot built with **discord.js v14**, **Discord Player v7**, and **PostgreSQL**. It is designed for deployment on Railway or any Node.js 20.11+ host.
+KRD.DEV Bot v2.4.0 — Discord.js v14, Discord Player v7 and PostgreSQL. Designed for Railway deployment with the included Dockerfile.
 
-## Features
+## How members use the bot
 
-| Area | Commands / features |
-|---|---|
-| Moderation | `/ban`, `/kick`, `/timeout`, `/untimeout`, `/warn`, `/warnings`, `/purge`, `/clear` |
-| Server setup | `/config logs`, `/config welcome`, `/config goodbye`, `/config autorole`, `/config antispam` |
-| Roles | `/role add`, `/role remove`, multi-role `/rolepanel` with up to 20 roles, header, footer, and top-right thumbnail |
-| Community | `/help`, `/krd help`, `/cv`, `/serverinfo`, `/userinfo`, `/broadcast`, `/poll`, `/giveaway`, `/ticketpanel`, `/suggest` |
-| Economy | `/daily`, `/work`, `/balance`, `/pay`, `/profile`, `/leaderboard` |
-| Games | Kurdish Badini trivia, multi-choice `/riddle`, `/dice`, `/guess`, `/coinflip`; correct trivia/riddle/guess answers award KRD coins; dice and coinflip are non-wager fun commands with no coin loss |
-| Music | `/play`, `/pause`, `/resume`, `/skip`, `/stop`, `/queue`, `/nowplaying`, `/volume`, `/leave` |
-| Logs | Message create/edit/delete/bulk delete, member join/leave/role/nickname/timeout, voice activity, channel create/update/delete, ban/unban, moderation and anti-spam actions |
+Member commands are **normal messages with the `krd` prefix**. They are not registered as slash commands, so the bot replies in the channel and every member who can view that channel can see the response.
 
-Economy games are free to play: no paid entry, wagers, or gambling payments are implemented. `/pay` transfers existing KRD coins with a PostgreSQL transaction and refuses transfers when the sender's balance is insufficient.
+Examples:
 
-## Music source limitations
+```text
+krd help
+krd h
+krd p <SoundCloud URL or song name>
+krd cv
+krd profile
+krd trivia
+krd riddle
+krd guess
+krd cf
+krd balance
+krd daily
+krd work
+krd pay @member 100
+krd leaderboard
+```
 
-The music command accepts SoundCloud track/playlist URLs, SoundCloud text searches (via `/play`), and direct audio-file URLs. **YouTube and TikTok playback are not supported by the official default extractors in this build**; those links are rejected. Discord Player v7 extractor availability can change, so a supported URL still depends on the upstream source being playable. Do not advertise YouTube or TikTok playback as a working feature unless a compatible, maintained extractor is separately integrated and tested.
+The help response intentionally lists only public member commands. It does not list staff commands.
 
-A small domain blocklist rejects several known adult-content domains before attempting playback. This is a basic safeguard, not a complete content filter: it cannot identify adult material hosted on otherwise permitted services or guarantee that every new domain is blocked.
+## Moderator commands
 
-## Requirements
+Staff tools remain slash-only and are not accepted with the `krd` prefix:
 
-- Node.js 20.11 or newer
-- PostgreSQL database
-- Discord application and bot token
-- FFmpeg (included in the supplied Dockerfile)
+- `/ban`, `/kick`, `/timeout`, `/untimeout`
+- `/warn`, `/warnings`
+- `/purge`, `/clear`
+- `/config`
+- `/role`, `/rolepanel`
+- `/broadcast`, `/giveaway`, `/ticketpanel`
 
-## Environment variables
+Discord command permissions are set on the moderator commands. The bot's role must also be high enough and have the relevant permissions.
 
-Copy `.env.example` to `.env` for local development and fill in your own values. Never commit `.env` or share your bot token.
+## CV profiles
 
-- `DISCORD_TOKEN` — bot token from Discord Developer Portal
-- `DISCORD_CLIENT_ID` — application ID
-- `DISCORD_GUILD_ID` — optional test server ID for instant guild command registration; leave blank for global commands
-- `DATABASE_URL` — PostgreSQL connection URL
-- `PGSSL` — optional; set `true` only if your database provider requires TLS
-- `LOG_LEVEL` — optional (`info`, `warn`, `error`, `debug`)
+`krd cv` asks the member to send one message using this format:
 
-## Install and run
+```text
+Display name | Work | Device (optional) | Spoken languages | Programming languages | Country/region (optional) | Bio (optional)
+```
+
+Example:
+
+```text
+Bawar | Web Developer | GT30 Pro | Kurdish, English | HTML, CSS, JavaScript | Kurdistan | I build websites.
+```
+
+The bot saves the CV in PostgreSQL and publishes it in the channel. `krd profile` shows the saved CV and KRD balance; `krd profile @member` shows another member's public CV. The Discord avatar is shown as the profile thumbnail. The CV intentionally does not request legal full name, exact age, date of birth, phone number, or precise home address. Members should only share information they are comfortable making public.
+
+## Games and KRD coins
+
+- `krd trivia`: three choices; correct answer awards 25 KRD.
+- `krd riddle`: three choices; correct answer awards 20 KRD.
+- `krd guess`: five choices; correct answer awards 15 KRD.
+- `krd cf` / `krd coinflip`: two outcomes, for fun only.
+- `krd dice`: a dice roll, for fun only.
+
+There are no entry fees, wagers, or coin deductions for wrong answers. `krd daily` and `krd work` provide cooldown-based rewards. `krd pay @member amount` transfers existing KRD coins through a database transaction and checks the sender's balance.
+
+## Music
+
+Use `krd p <SoundCloud URL or song name>` while connected to a voice channel. Also available: `krd pause`, `krd resume`, `krd skip`, `krd stop`, `krd queue`, `krd nowplaying`, `krd volume 1-100`, and `krd leave`.
+
+The included Discord Player v7 default extractors support SoundCloud and direct audio URLs. YouTube playback was removed from Discord Player v7's official extractors; YouTube and TikTok URLs are therefore rejected in this build. Music playback still depends on the source being playable, the bot's Connect/Speak permissions, and the host's FFmpeg installation. The supplied Dockerfile installs FFmpeg. A successful source-code check does not replace a live voice-channel test.
+
+A small domain blocklist rejects several known adult-content domains. It is not a complete content filter.
+
+## Role panel and server tools
+
+`/rolepanel` can publish a self-role panel with up to 20 roles, a title/header, description, footer, and a thumbnail image shown at the top-right of the embed. Only safe, non-staff roles below the bot's highest role are accepted.
+
+## Requirements and setup
+
+- Node.js 20.11+
+- PostgreSQL
+- Discord bot token and application ID
+- Discord Developer Portal **Message Content Intent** and **Server Members Intent** enabled
+- FFmpeg (installed by the included Dockerfile)
+
+Environment variables:
+
+- `DISCORD_TOKEN`
+- `DISCORD_CLIENT_ID`
+- `DISCORD_GUILD_ID` (optional; registers commands to one test server)
+- `DATABASE_URL`
+- `PGSSL` (optional)
+- `LOG_LEVEL` (optional)
+
+Install and validate:
 
 ```bash
 npm install
@@ -51,16 +105,6 @@ npm run commands:deploy
 npm start
 ```
 
-For Railway, connect the repository and set the variables in the Railway service. Keep your existing PostgreSQL service and `DATABASE_URL` reference. After deploying command changes, run `npm run commands:deploy` once in the Railway service shell. If `DISCORD_GUILD_ID` is configured, commands are registered to that server; otherwise they are registered globally and may take longer to appear.
+For Railway, keep the existing PostgreSQL service and `DATABASE_URL` reference. After a code deployment, run `npm run commands:deploy` once in the bot service console. This updates the slash command set so only moderator tools remain in the slash menu. Do not delete the database or change existing Railway variables for this update.
 
-## Discord permissions and intents
-
-Enable the required privileged intents in the Discord Developer Portal: **Server Members Intent** and **Message Content Intent**. The bot needs appropriate server permissions for each feature, including View Channels, Send Messages, Embed Links, Read Message History, Manage Messages, Manage Roles, Manage Channels, Moderate Members, Ban Members, Kick Members, Connect, and Speak as applicable. Give only the permissions needed for the features you enable.
-
-## Notes
-
-- PostgreSQL stores economy balances, XP, warnings, server settings, and giveaways.
-- The database schema is initialized automatically at startup; existing data is preserved.
-- `/purge` and `/clear` are aliases. Discord cannot bulk-delete messages older than 14 days.
-- The `/leaderboard` ranks members by KRD coin balance and displays coins, level, and XP.
-- Slash-command descriptions are written in Badini Kurdish where practical; command identifiers remain English for Discord compatibility. `/help` is public. Short aliases include `/krd help`, `/krd p`, `/krd cf`, `/krd trivia`, `/krd riddle`, `/krd dice`, and `/krd guess`, `/krd cv`. `/cv` publishes an optional member profile card; avoid posting full legal names, exact birth dates, or precise location details.
+Never commit `.env` or share the Discord bot token. If a token has been exposed, rotate it in the Discord Developer Portal and update the Railway variable.
