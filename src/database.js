@@ -134,7 +134,6 @@ export async function grantCoins(guildId, userId, amount) {
   return rows[0].coins;
 }
 
-
 export async function transferCoins(guildId, fromUserId, toUserId, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Invalid transfer amount');
   if (fromUserId === toUserId) throw new Error('You cannot transfer coins to yourself');
@@ -143,7 +142,6 @@ export async function transferCoins(guildId, fromUserId, toUserId, amount) {
     await client.query('BEGIN');
     await ensureEconomyRow(guildId, fromUserId, client);
     await ensureEconomyRow(guildId, toUserId, client);
-    // Lock both accounts in a stable order to avoid opposite-direction transfer deadlocks.
     await client.query(
       'SELECT user_id FROM economy WHERE guild_id = $1 AND user_id = ANY($2::text[]) ORDER BY user_id FOR UPDATE',
       [guildId, [fromUserId, toUserId]],
@@ -180,6 +178,21 @@ export async function chargeCoins(guildId, userId, amount) {
   return rows[0].coins;
 }
 
+export async function debitBetCoins(guildId, userId, amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error('Invalid bet amount');
+  }
+  await ensureEconomyRow(guildId, userId);
+  const { rows } = await pool.query(
+    `UPDATE economy SET coins = coins - $3
+     WHERE guild_id = $1 AND user_id = $2 AND coins >= $3
+     RETURNING coins`,
+    [guildId, userId, amount],
+  );
+  if (!rows.length) return { ok: false, coins: (await getEconomy(guildId, userId)).coins };
+  return { ok: true, coins: rows[0].coins };
+}
+
 export async function addXp(guildId, userId, amount) {
   await ensureEconomyRow(guildId, userId);
   const { rows } = await pool.query(
@@ -208,7 +221,7 @@ export async function claimReward(guildId, userId, type, amount, cooldownMs) {
       return { claimed: false, remainingMs: cooldownMs - (now - last) };
     }
     const updated = await client.query(
-      `UPDATE economy SET coins = coins + $3, ${column} = NOW()
+      `UPDATE economy SET coins = coins + $3,${column} = NOW()
        WHERE guild_id = $1 AND user_id = $2 RETURNING coins`,
       [guildId, userId, amount],
     );
@@ -260,7 +273,6 @@ export async function markGiveawayEnded(messageId) {
 export async function closeDatabase() {
   await pool.end();
 }
-
 
 export async function saveMemberProfile(guildId, userId, profile) {
   const { rows } = await pool.query(
