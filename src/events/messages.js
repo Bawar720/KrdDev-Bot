@@ -7,11 +7,31 @@ import { handlePrefixMessage } from '../commands/prefix.js';
 const messageWindows = new Map();
 const lastXpAt = new Map();
 const lastSpamAction = new Map();
+const PREFIX_COMMAND_RE = /^(krd|kd|kr)(?:\s|$)/i;
 
 export async function onMessageCreate(message, player) {
   if (!message.guild || message.author.bot) return;
-  try { await handlePrefixMessage(message, player); } catch (error) {
+  const trimmed = message.content?.trim() || '';
+  const isPrefixCmd = PREFIX_COMMAND_RE.test(trimmed);
+
+  try {
+    const handled = await handlePrefixMessage(message, player);
+    if (handled && isPrefixCmd) {
+      await sendLog(
+        message.guild,
+        '⌨️ Command used',
+        `**User:** ${message.author.tag} (\`${message.author.id}\`)\n**Channel:** <#${message.channel.id}>\n**Command:** \`${trimmed.slice(0, 400)}\``,
+        0x6366F1,
+      );
+    }
+  } catch (error) {
     logger.error('Prefix command failed', { command: message.content?.slice(0, 80), userId: message.author.id, error });
+    await sendLog(
+      message.guild,
+      '⚠️ Command error',
+      `**User:** ${message.author.tag} (\`${message.author.id}\`)\n**Channel:** <#${message.channel.id}>\n**Command:** \`${trimmed.slice(0, 300)}\`\n**Error:** ${String(error?.message || error).slice(0, 300)}`,
+      0xEF4444,
+    );
     await message.reply('⚠️ فەرمان نەهاتە جێبەجێکرن؛ تکایە جارەکا دی هەوڵ بدە.').catch(() => {});
   }
 
@@ -23,7 +43,6 @@ export async function onMessageCreate(message, player) {
     for (const [entryKey, time] of lastSpamAction) if (now - time > 3_600_000) lastSpamAction.delete(entryKey);
   }
 
-  // Basic message activity XP: one award per member every 60 seconds.
   if (now - (lastXpAt.get(key) ?? 0) >= 60_000) {
     lastXpAt.set(key, now);
     addXp(message.guild.id, message.author.id, 8 + Math.floor(Math.random() * 8)).catch(error => logger.warn('XP award failed', { error }));
