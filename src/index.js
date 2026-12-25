@@ -11,7 +11,11 @@ import { DefaultExtractors } from '@discord-player/extractor';
 import { initDatabase, getDueGiveaways, closeDatabase } from './database.js';
 import { logger } from './utils/logger.js';
 import { onMessageCreate, onMessageDelete, onMessageUpdate, onMessageBulkDelete } from './events/messages.js';
-import { onGuildMemberAdd, onGuildMemberRemove, onGuildMemberUpdate, onVoiceStateUpdate, onGuildBanAdd, onGuildBanRemove, onChannelCreate, onChannelDelete, onChannelUpdate } from './events/guild.js';
+import {
+  primeGuildInvites, onInviteCreate,
+  onGuildMemberAdd, onGuildMemberRemove, onGuildMemberUpdate, onVoiceStateUpdate,
+  onGuildBanAdd, onGuildBanRemove, onChannelCreate, onChannelDelete, onChannelUpdate,
+} from './events/guild.js';
 import { registerInteractionEvents } from './events/interactions.js';
 import { registerPlayerEvents } from './events/player.js';
 import { finishGiveaway } from './commands/community.js';
@@ -49,6 +53,7 @@ async function main() {
   registerInteractionEvents(client, player);
   registerPlayerEvents(player);
 
+  client.on(Events.InviteCreate, invite => onInviteCreate(invite).catch(error => logger.warn('Invite log failed', { error })));
   client.on(Events.MessageCreate, message => onMessageCreate(message, player).catch(error => logger.warn('Message handler failed', { error })));
   client.on(Events.MessageDelete, message => onMessageDelete(message).catch(error => logger.warn('Delete log failed', { error })));
   client.on(Events.MessageUpdate, (before, after) => onMessageUpdate(before, after).catch(error => logger.warn('Edit log failed', { error })));
@@ -65,6 +70,7 @@ async function main() {
 
   client.once(Events.ClientReady, async readyClient => {
     logger.info(`Logged in as ${readyClient.user.tag}`, { guilds: readyClient.guilds.cache.size });
+    for (const guild of readyClient.guilds.cache.values()) await primeGuildInvites(guild);
     readyClient.user.setActivity('krd help • KRD.DEV', { type: ActivityType.Listening });
     await processDueGiveaways();
     setInterval(processDueGiveaways, 15_000).unref();
